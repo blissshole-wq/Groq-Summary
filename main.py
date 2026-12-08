@@ -1,18 +1,20 @@
-import asyncio
 import os
-import sqlite3
-from datetime import datetime, timedelta, timezone
-from apscheduler.schedulers.asyncio import AsyncIOScheduler
-import subprocess
-
+import pytz
+from datetime import datetime, timedelta
+import requests
+from groq import Groq
 from telethon import TelegramClient
 from telethon.sessions import StringSession
 
-DB_PATH = os.environ.get("NEWS_DB_PATH", "news_database.db")
-API_ID = int(os.environ.get("API_ID", "0"))
+# ரகசியங்கள்
+TOKEN = os.environ.get("BOT_TOKEN")
+CHAT_ID = os.environ.get("CHAT_ID")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+API_ID = int(os.environ.get("API_ID", 0))
 API_HASH = os.environ.get("API_HASH", "")
 STRING_SESSION = os.environ.get("STRING_SESSION", "")
 
+# உங்கள் Source சேனல்களின் ID-கள்
 SOURCE_CHANNELS = [
     -1001096581370,
     -1002897476578,
@@ -27,39 +29,33 @@ SOURCE_CHANNELS = [
     -1001274268284,
     -1001421618043,
     -1001299805329,
-    -1001247488093,
+    -1001247488093
 ]
 
-# --- 1. டேட்டாபேஸ் செட்-அப் ---
-def setup_db():
-    with sqlite3.connect(DB_PATH) as conn:
-        conn.execute('''CREATE TABLE IF NOT EXISTS news
-                        (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                         headline TEXT NOT NULL,
-                         source TEXT,
-                         time_added TIMESTAMP NOT NULL)''')
 
-def save_news(headline, source, saved_at):
-    with sqlite3.connect(DB_PATH) as conn:
-        existing = conn.execute(
-            "SELECT 1 FROM news WHERE headline = ? AND time_added >= ? LIMIT 1",
-            (headline, (saved_at - timedelta(hours=12)).isoformat(" ")),
-        ).fetchone()
-        if not existing:
-            conn.execute(
-                "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
-                (headline, source, saved_at.isoformat(" ")),
-            )
+client = Groq(api_key=GROQ_API_KEY)
+tele_client = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
 
-# --- 2. நியூஸ் சேகரிப்பு ---
+def send_telegram_message(message):
+    if len(message) > 4000:
+        messages = [message[i:i+4000] for i in range(0, len(message), 4000)]
+        for msg in messages:
+            url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+            payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
+            requests.post(url, json=payload)
+    else:
+        url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+        payload = {"chat_id": CHAT_ID, "text": message, "parse_mode": "Markdown"}
+        response = requests.post(url, json=payload)
+        print("Status:", response.status_code, response.text)
+
 async def fetch_recent_news():
-    # start()க்கு பதிலாக connect() பயன்படுத்துகிறோம் (ஹேங் ஆகாமல் இருக்க)
+    # start()க்கு பதிலாக connect() பயன்படுத்துகிறோம்
     await tele_client.connect()
     
-    # லாகின் சரியாக இருக்கிறதா என்று செக் செய்கிறோம்
     if not await tele_client.is_user_authorized():
         print("❌ ERROR: STRING_SESSION செல்லாதது (Invalid) அல்லது API_ID/HASH தவறு!")
-        return ""  # எரர் என்றால் உடனே வெளியேறும்
+        return ""
 
     all_news = []
     ist = pytz.timezone('Asia/Kolkata')
@@ -79,46 +75,49 @@ async def fetch_recent_news():
             
     await tele_client.disconnect()
     final_news = "\n---\n".join(all_news)
-    return final_news[:2000]
-    
-# --- 3. Scheduler ஃபங்க்ஷன்கள் ---
-def run_summary_script():
-    print("⏰ Running AI Summary...")
-    if os.path.exists("summary.py"):
-        print("✅ summary.py found! Running...")
-        subprocess.run(["python", "summary.py"])
-    else:
-        print("❌ ERROR: summary.py NOT FOUND in Render!")
+    return final_news[:2000] 
 
-def run_scanner_script():
-    print("⏰ Running Stock Scanner...")
-    if os.path.exists("scanner.py"):
-        print("✅ scanner.py found! Running...")
-        subprocess.run(["python", "scanner.py"])
-    else:
-        print("❌ ERROR: scanner.py NOT FOUND in Render!")
+def generate_report(news_text, time_of_day):
+    if not news_text:
+        return "⚠️ கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
 
-# --- 4. மெயின் எக்ஸிகியூஷன் (Scheduler செட்-அப்) ---
+    if time_of_day == "morning":
+        prompt = f"Write a short Morning Market Report in TAMIL based on this news:\n{news_text}\nRules: Do not invent numbers (use XX). Explain global trend and Indian sectors. Use emojis."
+    else:
+        prompt = f"Write a short Evening Market Wrap in TAMIL based on this news:\n{news_text}\nRules: Do not invent numbers (use XX). Explain market mood and sector performance. Use emojis."
+
+    try:
+        chat_completion = client.chat.completions.create(
+            messages=[
+                {"role": "system", "content": "You are a Financial Analyst writing in Tamil."},
+                {"role": "user", "content": prompt}
+            ],
+            model="openai/gpt-oss-20b", 
+            temperature=0.5,
+            max_tokens=1500 
+        )
+        return chat_completion.choices[0].message.content
+    except Exception as e:
+        return f"⚠️ AI எரர்: {e}"
+
 async def main():
-    # முதல்ல நியூஸை சேகரிக்கிறோம்
-    await collect_news()
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
+    current_hour = now.hour
 
-    # Scheduler-ஐ செட் பண்றோம்
-    scheduler = AsyncIOScheduler()
+    news_text = await fetch_recent_news()
     
-    # காலை 8:00 AM IST (UTC 2:30) - Summary
-    scheduler.add_job(run_summary_script, 'cron', hour=2, minute=30) 
-    # மதியம் 2:00 PM IST (UTC 8:30) - Scanner
-    scheduler.add_job(run_scanner_script, 'cron', hour=8, minute=30)
-    # மாலை 5:00 PM IST (UTC 11:30) - Summary
-    scheduler.add_job(run_summary_script, 'cron', hour=11, minute=30)
+    if current_hour < 12:
+        print("☀️ காலை அறிக்கை உருவாக்கப்படுகிறது...")
+        report = generate_report(news_text, "morning")
+        final_msg = f"☀️ **காலை சந்தை அறிக்கை**\n\n{report}\n\n_நேரம்: {now.strftime('%d-%m-%Y %I:%M %p')}_"
+    else:
+        print("🌙 இரவு அறிக்கை உருவாக்கப்படுகிறது...")
+        report = generate_report(news_text, "evening")
+        final_msg = f"🌙 **மாலை சந்தை அறிக்கை**\n\n{report}\n\n_நேரம்: {now.strftime('%d-%m-%Y %I:%M %p')}_"
 
-    scheduler.start()
-    print("✅ Scheduler Started Successfully!")
-
-    # ரெண்டர் சர்வர் ஸ்லீப் ஆகாம இருக்க, இந்த லூப் எப்பவும் ரன் ஆகிட்டே இருக்கும்
-    while True:
-        await asyncio.sleep(3600) # ஒரு மணி நேரத்துக்கு ஒரு முறை வெயிட் பண்ணும்
+    send_telegram_message(final_msg)
 
 if __name__ == "__main__":
+    import asyncio
     asyncio.run(main())
