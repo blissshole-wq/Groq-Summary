@@ -5,6 +5,7 @@ import requests
 from groq import Groq
 from telethon import TelegramClient
 from telethon.sessions import StringSession
+import yfinance as yf # 👈 புதிதாகச் சேர்க்கப்பட்டது
 
 # ரகசியங்கள்
 TOKEN = os.environ.get("BOT_TOKEN")
@@ -32,7 +33,6 @@ SOURCE_CHANNELS = [
     -1001247488093
 ]
 
-
 client = Groq(api_key=GROQ_API_KEY)
 tele_client = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
 
@@ -49,12 +49,30 @@ def send_telegram_message(message):
         response = requests.post(url, json=payload)
         print("Status:", response.status_code, response.text)
 
+def get_live_market_data():
+    """Yahoo Finance மூலம் நேரடி சந்தை எண்களை எடுக்கிறது"""
+    try:
+        nifty = yf.Ticker("^NSEI").history(period="1d")
+        sensex = yf.Ticker("^BSESN").history(period="1d")
+        
+        nifty_close = round(nifty['Close'].iloc[-1], 2)
+        sensex_close = round(sensex['Close'].iloc[-1], 2)
+        
+        nifty_prev = round(nifty['Open'].iloc[-1], 2)
+        sensex_prev = round(sensex['Open'].iloc[-1], 2)
+        
+        nifty_change = round(nifty_close - nifty_prev, 2)
+        sensex_change = round(sensex_close - sensex_prev, 2)
+
+        return f"Live Data: Nifty is at {nifty_close} (Change: {nifty_change}), Sensex is at {sensex_close} (Change: {sensex_change})."
+    except Exception as e:
+        print(f"⚠️ Market Data Error: {e}")
+        return "Live Data: Nifty and Sensex numbers are currently unavailable."
+
 async def fetch_recent_news():
-    # start()க்கு பதிலாக connect() பயன்படுத்துகிறோம்
     await tele_client.connect()
-    
     if not await tele_client.is_user_authorized():
-        print("❌ ERROR: STRING_SESSION செல்லாதது (Invalid) அல்லது API_ID/HASH தவறு!")
+        print("❌ ERROR: STRING_SESSION செல்லாதது!")
         return ""
 
     all_news = []
@@ -81,91 +99,91 @@ def generate_report(news_text, time_of_day):
     if not news_text:
         return "⚠️ கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
 
-    # மிகவும் அழகான, படிக்க எளிதான வடிவம் (No Tables)
+    # நேரடி எண்களை எடுக்கிறோம்
+    live_data = get_live_market_data()
+    
+    # Prompt-ல் live_data-வைச் சேர்க்கிறோம்
     if time_of_day == "morning":
         prompt = f"""
         Act as a Top Wall Street and Dalal Street Financial Analyst.
-        Analyze the following news collected in the last 12 hours:
+        Analyze the following news and market data:
         {news_text}
+        {live_data}
         
         Write a comprehensive Morning Market Report in TAMIL.
         
         CRITICAL RULES:
-        - DO NOT use Tables (| |). Use Bullet points and Headings only.
-        - DO NOT INVENT NUMBERS. Use "XX" if unsure.
+        - DO NOT use Tables (| |).
+        - Use the EXACT numbers provided in the "Live Data" above. Do not use XX if real numbers are available.
         - Use professional Tamil with English financial terms in brackets.
         - Use heavy emojis for readability.
-
+        
         Structure exactly like this:
         ☀️ **காலை சந்தை அறிக்கை**
         
         🌍 **உலகளாவிய சந்தை நிலவரம்:**
-        (Explain global trends based on the news. 2-3 bullet points)
+        (Explain global trends. 2-3 bullet points)
         
         🇮🇳 **இந்திய சந்தை முன்னோட்டம்:**
-        (Explain Indian market sentiment based on the news. 2-3 bullet points)
+        (Include the exact Nifty and Sensex numbers from Live Data. 2-3 bullet points)
         
-        📈 **கவனம் செலுத்த வேண்டிய துறைகள் (Sectors):**
-        (Which sectors will be in focus today and why? 3-4 bullet points)
+        📈 **கவனம் செலுத்த வேண்டிய துறைகள்:**
+        (Which sectors will be in focus? 3-4 bullet points)
         
-        🎯 **நிபுணர் பார்வை (Expert View):**
-        (A short 2-line expert analysis on what to expect today)
+        🎯 **நிபுணர் பார்வை:**
+        (A short 2-line expert analysis)
         
-        💡 **இன்றைய வியூகம் (Strategy):**
-        (1 actionable tip for traders)
-        
-        ---
-        _நேரம்: {datetime.now(pytz.timezone('Asia/Kolkata')).strftime('%d-%m-%Y %I:%M %p')}_
+        💡 **இன்றைய வியூகம்:**
+        (1 actionable tip)
         """
     else:
         prompt = f"""
         Act as a Top Wall Street and Dalal Street Financial Analyst.
-        Analyze the following news collected in the last 12 hours:
+        Analyze the following news and market data:
         {news_text}
+        {live_data}
         
         Write a comprehensive Evening Market Wrap-Up Report in TAMIL.
         
         CRITICAL RULES:
-        - DO NOT use Tables (| |). Use Bullet points and Headings only.
-        - DO NOT INVENT NUMBERS. Use "XX" if unsure.
+        - DO NOT use Tables (| |).
+        - Use the EXACT numbers provided in the "Live Data" above. Do not use XX if real numbers are available.
         - Use professional Tamil with English financial terms in brackets.
         - Use heavy emojis for readability.
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
         
-        📉 **இன்றைய சந்தை கதை (Market Story):**
-        (Was it a bullish or bearish day? Explain the overall mood. 2-3 bullet points)
+        📉 **இன்றைய சந்தை கதை:**
+        (Include the exact Nifty and Sensex numbers from Live Data. 2-3 bullet points)
         
-        📈 **துறை செயல்திறன் (Sector Performance):**
+        📈 **துறை செயல்திறன்:**
         (Which sectors gained/lost and WHY? 3-4 bullet points)
         
-        🌍 **நாளைக்கான உலகளாவிய குறிப்புகள் (Global Cues):**
-        (What happened globally that will affect India tomorrow? 2 bullet points)
+        🌍 **நாளைக்கான உலகளாவிய குறிப்புகள்:**
+        (What happened globally? 2 bullet points)
         
-        🎯 **நிபுணர் பார்வை (Expert Analysis):**
-        (A short 2-line expert takeaway from today's market)
+        🎯 **நிபுணர் பார்வை:**
+        (A short 2-line expert takeaway)
         
-        💡 **நாளைக்கான வியூகம் (Strategy for Tomorrow):**
-        (1 actionable tip for tomorrow's trading)
-        
-        ---
-        _நேரம்: {datetime.now(pytz.timezone('Asia/Kolkata')).strftime('%d-%m-%Y %I:%M %p')}_
+        💡 **நாளைக்கான வியூகம்:**
+        (1 actionable tip)
         """
 
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a highly experienced Financial Analyst who writes detailed, story-driven reports in Tamil. You never hallucinate numbers and strictly avoid markdown tables."},
+                {"role": "system", "content": "You are a highly experienced Financial Analyst who writes in Tamil. You strictly avoid markdown tables and use the provided live data."},
                 {"role": "user", "content": prompt}
             ],
             model="openai/gpt-oss-20b", 
-            temperature=0.6,
+            temperature=0.4, # குறைவான டெம்பரேச்சர் (துல்லியமான பதிலுக்கு)
             max_tokens=2000 
         )
         return chat_completion.choices[0].message.content
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
+
 async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
@@ -173,14 +191,15 @@ async def main():
 
     news_text = await fetch_recent_news()
     
+    # இங்கே நேரத்தை (Time) நாம் சேர்க்கவில்லை. AI-யே எழுதட்டும்.
     if current_hour < 12:
         print("☀️ காலை அறிக்கை உருவாக்கப்படுகிறது...")
         report = generate_report(news_text, "morning")
-        final_msg = f"☀️ **காலை சந்தை அறிக்கை**\n\n{report}\n\n_நேரம்: {now.strftime('%d-%m-%Y %I:%M %p')}_"
+        final_msg = report # டபுள் டைம் நீக்கப்பட்டது
     else:
         print("🌙 இரவு அறிக்கை உருவாக்கப்படுகிறது...")
         report = generate_report(news_text, "evening")
-        final_msg = f"🌙 **மாலை சந்தை அறிக்கை**\n\n{report}\n\n_நேரம்: {now.strftime('%d-%m-%Y %I:%M %p')}_"
+        final_msg = report # டபுள் டைம் நீக்கப்பட்டது
 
     send_telegram_message(final_msg)
 
