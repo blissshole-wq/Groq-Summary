@@ -52,47 +52,35 @@ def save_news(headline, source, saved_at):
             )
 
 # --- 2. நியூஸ் சேகரிப்பு ---
-async def collect_news():
-    if API_ID == 0 or not API_HASH or not STRING_SESSION:
-        raise RuntimeError("Missing Telethon secrets: API_ID, API_HASH, or STRING_SESSION")
+async def fetch_recent_news():
+    # start()க்கு பதிலாக connect() பயன்படுத்துகிறோம் (ஹேங் ஆகாமல் இருக்க)
+    await tele_client.connect()
+    
+    # லாகின் சரியாக இருக்கிறதா என்று செக் செய்கிறோம்
+    if not await tele_client.is_user_authorized():
+        print("❌ ERROR: STRING_SESSION செல்லாதது (Invalid) அல்லது API_ID/HASH தவறு!")
+        return ""  # எரர் என்றால் உடனே வெளியேறும்
 
-    setup_db()
-    tele_client = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
-    time_limit = datetime.now(timezone.utc) - timedelta(hours=12)
-    saved = 0
-
-    try:
-        await tele_client.start()
-        for channel in SOURCE_CHANNELS:
-            try:
-                messages = await tele_client.get_messages(channel, limit=5)
-                for message in messages:
-                    if not message.text or not message.date:
-                        continue
-                    message_date = message.date.astimezone(timezone.utc)
-                    if message_date < time_limit:
-                        continue
-
-                    headline = " ".join(message.text.split())[:500]
-                    source = str(getattr(message.chat, "title", channel))
-                    
-                    # டேட்டாபேஸ்ல இருக்கிற நியூஸ் எண்ணிக்கையை செக் பண்றோம்
-                    with sqlite3.connect(DB_PATH) as conn:
-                        before = conn.execute("SELECT count(*) FROM news").fetchone()[0]
-                    
-                    save_news(headline, source, message_date)
-                    
-                    with sqlite3.connect(DB_PATH) as conn:
-                        after = conn.execute("SELECT count(*) FROM news").fetchone()[0]
-                    
-                    saved += after - before
-            except Exception as exc:
-                print(f"Channel {channel} error: {exc}")
-    finally:
-        await tele_client.disconnect()
-
-    print(f"Saved {saved} recent news items")
-
+    all_news = []
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
+    time_limit = now - timedelta(hours=12) 
+    
+    print("📥 செய்திகள் சேகரிக்கப்படுகின்றன...")
+    for channel in SOURCE_CHANNELS:
+        try:
+            messages = await tele_client.get_messages(channel, limit=1) 
+            for msg in messages:
+                if msg.date.astimezone(ist) > time_limit and msg.text:
+                    short_text = msg.text[:150] 
+                    all_news.append(short_text)
+        except Exception as e:
+            print(f"❌ {channel} படிக்க முடியவில்லை: {e}")
+            
+    await tele_client.disconnect()
+    final_news = "\n---\n".join(all_news)
+    return final_news[:2000]
+    
 # --- 3. Scheduler ஃபங்க்ஷன்கள் ---
 def run_summary_script():
     print("⏰ Running AI Summary...")
