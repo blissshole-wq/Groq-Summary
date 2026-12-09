@@ -48,14 +48,13 @@ def check_technical_setup(symbol):
 def get_news_sentiment(symbol):
     """செய்திகளை எடுத்து, பொருத்தமானதா என்று பரிசோதிக்கிறது"""
     try:
-        # தேடலை மேம்படுத்த: "SYMBOL stock" என்று தேடுகிறோம்
         query = f"{symbol} stock"
         url = f"https://newsapi.org/v2/everything?q={query}&apiKey={NEWS_API_KEY}&language=en&pageSize=3&sortBy=publishedAt"
         response = requests.get(url).json()
         
         articles = response.get("articles", [])
         if not articles:
-            return None # செய்தி இல்லை என்றால் விட்டுவிடு
+            return None 
         
         news_text = "\n".join([f"- {a['title']}: {a['description']}" for a in articles])
         
@@ -77,7 +76,6 @@ def get_news_sentiment(symbol):
         )
         result = chat_completion.choices[0].message.content.strip()
         
-        # AI சொன்னது IRRELEVANT என்றால், அதைத் தவிர்க்கவும்
         if "IRRELEVANT" in result.upper():
             return None
         return result
@@ -107,7 +105,6 @@ fundamental_stocks = [
             print(f"  - {stock} Tech is GOOD. Checking News...")
             sentiment = get_news_sentiment(stock)
             
-            # செய்தி தொடர்பில்லாதது என்றால் (None), அதைத் தவிர்க்கவும்
             if sentiment:
                 best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
             else:
