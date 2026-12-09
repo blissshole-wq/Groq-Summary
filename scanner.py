@@ -110,12 +110,12 @@ for stock in fundamental_stocks:
         else:
            print(f"  - {stock} News is irrelevant or missing. Skipping.")
                 
-        if best_buy_picks:
+    if best_buy_picks:
            alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
         send_telegram_alert(alert_message)
         print("Alerts sent to Telegram!")
-        else:
-           print("No Confluence setups found today.")
+    else:
+        print("No Confluence setups found today.")
 
 if __name__ == "__main__":
     run_confluence_scanner()
