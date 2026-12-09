@@ -9,7 +9,8 @@ on:
     - cron: '30 14 * * *'
     # 3. காலை 9:00 AM IST (Scanner - திங்கள் முதல் வெள்ளி வரை)
     - cron: '30 3 * * 1-5'
-
+    # இந்திய நேரப்படி காலை 8:00 AM (UTC 2:30 AM)
+    - cron: '30 2 * * *'
 jobs:
   run-summary:
     # காலை 7 மணி அல்லது இரவு 8 மணி ஷெட்யூல்களுக்கு மட்டும் இது ரன் ஆகும்
@@ -62,6 +63,7 @@ jobs:
         run: python scanner.py
   
   run-finance-calendar:
+    if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
