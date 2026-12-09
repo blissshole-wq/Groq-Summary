@@ -97,15 +97,14 @@ async def fetch_recent_news():
 
 def generate_report(news_text, time_of_day):
     if not news_text:
-        return "⚠️ கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
+        return "⚠️ கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எவ்வும் இல்லை."
 
-    # நேரடி எண்களை எடுக்கிறோம்
     live_data = get_live_market_data()
     
-    # Prompt-ல் live_data-வைச் சேர்க்கிறோம்
+    # தொழில்நுட்பச் சொற்களுக்கு ஆங்கிலத்தை அடைப்புக்குறிக்குள் சேர்க்கும் விதி
     if time_of_day == "morning":
         prompt = f"""
-        Act as a Top Wall Street and Dalal Street Financial Analyst.
+        Act as a Top Financial Analyst writing for a Tamil newspaper.
         Analyze the following news and market data:
         {news_text}
         {live_data}
@@ -113,10 +112,10 @@ def generate_report(news_text, time_of_day):
         Write a comprehensive Morning Market Report in TAMIL.
         
         CRITICAL RULES:
-        - DO NOT use Tables (| |).
-        - Use the EXACT numbers provided in the "Live Data" above. Do not use XX if real numbers are available.
-        - Use professional Tamil with English financial terms in brackets.
-        - Use heavy emojis for readability.
+        - DO NOT use Tables.
+        - Use the EXACT numbers from "Live Data".
+        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. 
+          Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)", "தகவல் தொழில்நுட்பம் (IT)", "பங்குச் சந்தை (Stock Market)".
         
         Structure exactly like this:
         ☀️ **காலை சந்தை அறிக்கை**
@@ -125,20 +124,20 @@ def generate_report(news_text, time_of_day):
         (Explain global trends. 2-3 bullet points)
         
         🇮🇳 **இந்திய சந்தை முன்னோட்டம்:**
-        (Include the exact Nifty and Sensex numbers from Live Data. 2-3 bullet points)
+        (Include exact Nifty and Sensex numbers from Live Data)
         
         📈 **கவனம் செலுத்த வேண்டிய துறைகள்:**
-        (Which sectors will be in focus? 3-4 bullet points)
+        (Which sectors will be in focus and why? 3-4 bullet points)
         
         🎯 **நிபுணர் பார்வை:**
-        (A short 2-line expert analysis)
+        (2-line expert analysis)
         
         💡 **இன்றைய வியூகம்:**
         (1 actionable tip)
         """
     else:
         prompt = f"""
-        Act as a Top Wall Street and Dalal Street Financial Analyst.
+        Act as a Top Financial Analyst writing for a Tamil newspaper.
         Analyze the following news and market data:
         {news_text}
         {live_data}
@@ -146,16 +145,16 @@ def generate_report(news_text, time_of_day):
         Write a comprehensive Evening Market Wrap-Up Report in TAMIL.
         
         CRITICAL RULES:
-        - DO NOT use Tables (| |).
-        - Use the EXACT numbers provided in the "Live Data" above. Do not use XX if real numbers are available.
-        - Use professional Tamil with English financial terms in brackets.
-        - Use heavy emojis for readability.
+        - DO NOT use Tables.
+        - Use the EXACT numbers from "Live Data".
+        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. 
+          Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)", "தகவல் தொழில்நுட்பம் (IT)", "பங்குச் சந்தை (Stock Market)".
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
         
         📉 **இன்றைய சந்தை கதை:**
-        (Include the exact Nifty and Sensex numbers from Live Data. 2-3 bullet points)
+        (Include exact Nifty and Sensex numbers. Explain the market mood)
         
         📈 **துறை செயல்திறன்:**
         (Which sectors gained/lost and WHY? 3-4 bullet points)
@@ -164,7 +163,7 @@ def generate_report(news_text, time_of_day):
         (What happened globally? 2 bullet points)
         
         🎯 **நிபுணர் பார்வை:**
-        (A short 2-line expert takeaway)
+        (2-line expert takeaway)
         
         💡 **நாளைக்கான வியூகம்:**
         (1 actionable tip)
@@ -173,17 +172,17 @@ def generate_report(news_text, time_of_day):
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a highly experienced Financial Analyst who writes in Tamil. You strictly avoid markdown tables and use the provided live data."},
+                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets."},
                 {"role": "user", "content": prompt}
             ],
             model="openai/gpt-oss-20b", 
-            temperature=0.4, # குறைவான டெம்பரேச்சர் (துல்லியமான பதிலுக்கு)
+            temperature=0.5, 
             max_tokens=2000 
         )
         return chat_completion.choices[0].message.content
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-
+        
 async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
