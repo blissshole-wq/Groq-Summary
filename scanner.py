@@ -16,8 +16,8 @@ NEWS_API_KEY = os.environ.get("NEWS_API_KEY") # 👈 NewsAPI Key
 ai_client = Groq(api_key=GROQ_API_KEY)
 
 def send_telegram_alert(message):
-    if len(message) > 4000:
-        messages = [message[i:i+4000] for i in range(0, len(message), 4000)]
+    if len(message) > 8000:
+        messages = [message[i:i+8000] for i in range(0, len(message), 8000)]
         for msg in messages:
             url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
             payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
@@ -82,7 +82,10 @@ def run_confluence_scanner():
     # 👇 இங்கே நீங்கள் 50-100 பங்குகள் வரை சேர்க்கலாம்
     fundamental_stocks = [
         "HAL", "TATAPOWER", "NMDC", "RELIANCE", "TCS", 
-        "SBIN", "BANKBARODA", "CANARABANK", "PFC", "RECLTD"
+        "SBIN", "BANKBARODA", "CANARABANK", "PFC", "RECLTD", "GILLETTE", "CARTRADE", "NEULANDLAB", "GALLANTT", "360 ONE", "NATIONALUM", "Amber Enterp.", "PTCIL", "ACUTAAS", "Aegis Logistics", "HINDZINC", "GODFRYPHLP", "BRIGADE", "MCX", "HSCL", 
+        "HEROMOTOR", "BAJAJHLDNG", "GRANULES", "OBEROIRLTY", "CHOICEIN", "NETWEB", "BPCL", "CUB", "APLAPOLLO", "MARUTI", "IFCI", "Bajaj-auto", "ATHER", "JWL", "POLYCAB", "MINDACORP", "NAVA",
+        "VOLTAS", "PIIND", "BIKAJI", "ZYDUSWELL", "LUPIN", "THERMAX", "HBLENGINE", "MMTC", "RADICO", "VEDL", "NACL", "GLAXO", "SUNPHARMA", "POLYMED", "MARICO", "ITI", "ATGL", 
+        "PAYTM", "ETERNAL", "NAVINFLUOR", "DIXON", "AUROPHARMA", "KALYANKJIL", "MSUMI", "THERMAX", "PRESTIGE"
     ] 
     
     best_buy_picks = []
