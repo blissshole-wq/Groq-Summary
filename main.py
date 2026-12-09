@@ -101,7 +101,6 @@ def generate_report(news_text, time_of_day):
 
     live_data = get_live_market_data()
     
-    # தொழில்நுட்பச் சொற்களுக்கு ஆங்கிலத்தை அடைப்புக்குறிக்குள் சேர்க்கும் விதி
     if time_of_day == "morning":
         prompt = f"""
         Act as a Top Financial Analyst writing for a Tamil newspaper.
@@ -114,26 +113,28 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. 
-          Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)", "தகவல் தொழில்நுட்பம் (IT)", "பங்குச் சந்தை (Stock Market)".
+        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)".
         
         Structure exactly like this:
         ☀️ **காலை சந்தை அறிக்கை**
         
         🌍 **உலகளாவிய சந்தை நிலவரம்:**
-        (Explain global trends. 2-3 bullet points)
+        (2-3 bullet points)
         
         🇮🇳 **இந்திய சந்தை முன்னோட்டம்:**
-        (Include exact Nifty and Sensex numbers from Live Data)
+        (Include exact Nifty and Sensex numbers)
         
         📈 **கவனம் செலுத்த வேண்டிய துறைகள்:**
-        (Which sectors will be in focus and why? 3-4 bullet points)
+        (3-4 bullet points)
         
-        🎯 **நிபுணர் பார்வை:**
-        (2-line expert analysis)
+        🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
+        (Give a specific takeaway. E.g., If midcap loans are in focus, mention it here.)
         
-        💡 **இன்றைய வியூகம்:**
+        💡 **இன்றைய வியூகம் (Strategy):**
         (1 actionable tip)
+        
+        ⭐ **சிறந்த பங்குகள் (Top Picks):**
+        (Based on today's news, list 2-3 specific Indian stocks to watch. For example, if banking/midcap is the theme, name 2 banks that are highly dependent on midcap loans and explain why they are a good pick today. Keep it short.)
         """
     else:
         prompt = f"""
@@ -147,23 +148,25 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. 
-          Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)", "தகவல் தொழில்நுட்பம் (IT)", "பங்குச் சந்தை (Stock Market)".
+        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "நடுத்தர நிறுவனங்கள் (Midcap)".
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
         
         📉 **இன்றைய சந்தை கதை:**
-        (Include exact Nifty and Sensex numbers. Explain the market mood)
+        (Include exact numbers and market mood)
         
         📈 **துறை செயல்திறன்:**
-        (Which sectors gained/lost and WHY? 3-4 bullet points)
+        (3-4 bullet points on sectors)
         
         🌍 **நாளைக்கான உலகளாவிய குறிப்புகள்:**
-        (What happened globally? 2 bullet points)
+        (2 bullet points)
         
-        🎯 **நிபுணர் பார்வை:**
-        (2-line expert takeaway)
+        🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
+        (Give a specific takeaway. E.g., "வங்கித் துறையில் (Banking sector), நடுத்தர நிறுவனங்களுக்கு (Midcap) கடன் வழங்குவதில் அதிக கவனம் செலுத்தும் வங்கிகளைக் கவனிக்கலாம்.")
+        
+        ⭐ **சிறந்த பங்குகள் (Top Picks for Tomorrow):**
+        (Based on today's takeaway, list 2-3 specific Indian stocks. E.g., Name 2 banks that are highly dependent on midcap loans and explain why they are a good pick for tomorrow. Keep it short.)
         
         💡 **நாளைக்கான வியூகம்:**
         (1 actionable tip)
@@ -172,7 +175,7 @@ def generate_report(news_text, time_of_day):
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets."},
+                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets and give specific stock picks."},
                 {"role": "user", "content": prompt}
             ],
             model="openai/gpt-oss-20b", 
