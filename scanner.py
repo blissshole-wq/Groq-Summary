@@ -112,8 +112,8 @@ for stock in fundamental_stocks:
                 
         if best_buy_picks:
            alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
-            send_telegram_alert(alert_message)
-            print("Alerts sent to Telegram!")
+        send_telegram_alert(alert_message)
+        print("Alerts sent to Telegram!")
         else:
             print("No Confluence setups found today.")
 
