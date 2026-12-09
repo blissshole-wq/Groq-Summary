@@ -60,3 +60,24 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}     # 👈 இதைச் சேர்க்கவும்
           NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}     # 👈 இதைச் சேர்க்கவும்
         run: python scanner.py
+  
+  run-finance-calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+          
+      - name: Install Requirements
+        run: pip install -r requirements.txt
+        
+      - name: Run Finance Calendar
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+        run: python finance_events.py
