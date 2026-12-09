@@ -99,18 +99,18 @@ best_buy_picks = []
     
 for stock in fundamental_stocks:
     print(f"Checking {stock}...")
-        is_tech_good, details = check_technical_setup(stock)
+    is_tech_good, details = check_technical_setup(stock)
         
-       if is_tech_good:
-           print(f"  - {stock} Tech is GOOD. Checking News...")
-           sentiment = get_news_sentiment(stock)
+    if is_tech_good:
+        print(f"  - {stock} Tech is GOOD. Checking News...")
+        sentiment = get_news_sentiment(stock)
             
-           if sentiment:
-               best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
-           else:
+        if sentiment:
+            best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
+               else:
                print(f"  - {stock} News is irrelevant or missing. Skipping.")
                 
-       if best_buy_picks:
+        if best_buy_picks:
            alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
         send_telegram_alert(alert_message)
         print("Alerts sent to Telegram!")
