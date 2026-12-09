@@ -3,7 +3,6 @@ import pandas as pd
 import pandas_ta_classic as ta 
 import requests
 import os
-import json
 from groq import Groq
 
 # ரகசியங்கள்
@@ -46,7 +45,6 @@ def check_technical_setup(symbol):
         return False, f"Failed Tech Check (RSI: {rsi:.2f})"
 
 def get_news_sentiment(symbol):
-    """செய்திகளை எடுத்து, பொருத்தமானதா என்று பரிசோதிக்கிறது"""
     try:
         query = f"{symbol} stock"
         url = f"https://newsapi.org/v2/everything?q={query}&apiKey={NEWS_API_KEY}&language=en&pageSize=3&sortBy=publishedAt"
@@ -63,7 +61,7 @@ def get_news_sentiment(symbol):
         {news_text}
         
         Is the news directly related to the company '{symbol}'? 
-        If NOT related (e.g., just a stadium name or unrelated), reply with exactly: "IRRELEVANT"
+        If NOT related, reply with exactly: "IRRELEVANT"
         
         If related, what is the sentiment? Reply in exactly this format:
         [Positive/Negative/Neutral] - [1 line reason]
@@ -86,32 +84,31 @@ def get_news_sentiment(symbol):
 def run_confluence_scanner():
     print("Starting Confluence Scanner...")
     
-    # 👇 50-100 பங்குகள் வரை சேர்க்கலாம்
-fundamental_stocks = [
+    fundamental_stocks = [
         "HAL", "TATAPOWER", "NMDC", "RELIANCE", "TCS", 
-        "SBIN", "BANKBARODA", "CANARABANK", "PFC", "RECLTD", "GILLETTE", "CARTRADE", "NEULANDLAB", "GALLANTT", "360 ONE", "NATIONALUM", "Amber Enterp.", "PTCIL", "ACUTAAS", "Aegis Logistics", "HINDZINC", "GODFRYPHLP", "BRIGADE", "MCX", "HSCL", 
+        "SBIN", "BANKBARODA", "CANARABANK", "PFC", "RECLTD", "GILLETTE", "CARTRADE", "NEULANDLAB", "GALLANTT", "360 ONE", "NATIONALUM", "Amber Enterp.", "PTCIL", "ACUTAAS", "Aegis Logistics", "HINDZINC", "GODFRYPHLP", "BRIGADE", "MCX", "HSCL",
         "HEROMOTOR", "BAJAJHLDNG", "GRANULES", "OBEROIRLTY", "CHOICEIN", "NETWEB", "BPCL", "CUB", "APLAPOLLO", "MARUTI", "IFCI", "Bajaj-auto", "ATHER", "JWL", "POLYCAB", "MINDACORP", "NAVA",
-        "VOLTAS", "PIIND", "BIKAJI", "ZYDUSWELL", "LUPIN", "THERMAX", "HBLENGINE", "MMTC", "RADICO", "VEDL", "NACL", "GLAXO", "SUNPHARMA", "POLYMED", "MARICO", "ITI", "ATGL", 
+        "VOLTAS", "PIIND", "BIKAJI", "ZYDUSWELL", "LUPIN", "THERMAX", "HBLENGINE", "MMTC", "RADICO", "VEDL", "NACL", "GLAXO", "SUNPHARMA", "POLYMED", "MARICO", "ITI", "ATGL",
         "PAYTM", "ETERNAL", "NAVINFLUOR", "DIXON", "AUROPHARMA", "KALYANKJIL", "MSUMI", "THERMAX", "PRESTIGE"
     ] 
     
-best_buy_picks = []
+    best_buy_picks = []
     
-for stock in fundamental_stocks:
-    print(f"Checking {stock}...")
-    is_tech_good, details = check_technical_setup(stock)
+    for stock in fundamental_stocks:
+        print(f"Checking {stock}...")
+        is_tech_good, details = check_technical_setup(stock)
         
-    if is_tech_good:
-        print(f"  - {stock} Tech is GOOD. Checking News...")
-        sentiment = get_news_sentiment(stock)
+        if is_tech_good:
+            print(f"  - {stock} Tech is GOOD. Checking News...")
+            sentiment = get_news_sentiment(stock)
             
-        if sentiment:
-           best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
-        else:
-           print(f"  - {stock} News is irrelevant or missing. Skipping.")
+            if sentiment:
+                best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
+            else:
+                print(f"  - {stock} News is irrelevant or missing. Skipping.")
                 
     if best_buy_picks:
-           alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
+        alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
         send_telegram_alert(alert_message)
         print("Alerts sent to Telegram!")
     else:
