@@ -107,7 +107,7 @@ for stock in fundamental_stocks:
             
         if sentiment:
            best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
-           else:
+        else:
            print(f"  - {stock} News is irrelevant or missing. Skipping.")
                 
         if best_buy_picks:
