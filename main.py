@@ -128,13 +128,13 @@ def generate_report(news_text, time_of_day):
         (3-4 bullet points)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (Give a specific takeaway. E.g., If midcap loans are in focus, mention it here.)
+        (Give a specific takeaway. If it's a bullish day for banking, mention how PSU banks in India are the greatest beneficiaries in terms of loans from government infrastructure & MSME projects.)
         
         💡 **இன்றைய வியூகம் (Strategy):**
         (1 actionable tip)
         
         ⭐ **சிறந்த பங்குகள் (Top Picks):**
-        (Based on today's news, list 2-3 specific Indian stocks to watch. For example, if banking/midcap is the theme, name 2 banks that are highly dependent on midcap loans and explain why they are a good pick today. Keep it short.)
+        (Based on today's news, list 2-3 specific Indian PSU Bank stocks to watch. Explain why they are a good pick today based on loan growth. E.g., SBI, Bank of Baroda, Canara Bank.)
         """
     else:
         prompt = f"""
@@ -148,7 +148,7 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "நடுத்தர நிறுவனங்கள் (Midcap)".
+        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "அரசு வங்கிகள் (PSU Banks)".
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
@@ -157,16 +157,16 @@ def generate_report(news_text, time_of_day):
         (Include exact numbers and market mood)
         
         📈 **துறை செயல்திறன்:**
-        (3-4 bullet points on sectors)
+        (3-4 bullet points on sectors. Highlight PSU Bank performance if applicable)
         
         🌍 **நாளைக்கான உலகளாவிய குறிப்புகள்:**
         (2 bullet points)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (Give a specific takeaway. E.g., "வங்கித் துறையில் (Banking sector), நடுத்தர நிறுவனங்களுக்கு (Midcap) கடன் வழங்குவதில் அதிக கவனம் செலுத்தும் வங்கிகளைக் கவனிக்கலாம்.")
+        (Give a specific takeaway. E.g., "வங்கித் துறையில் (Banking sector), குறிப்பாக அரசு உரிமை கொண்ட வங்கிகள் (PSU Banks) அரசு திட்டங்கள் மற்றும் உட்கட்டமைப்பு (Infrastructure) கடன்களில் அதிக பயனடைந்து வருகின்றன.")
         
         ⭐ **சிறந்த பங்குகள் (Top Picks for Tomorrow):**
-        (Based on today's takeaway, list 2-3 specific Indian stocks. E.g., Name 2 banks that are highly dependent on midcap loans and explain why they are a good pick for tomorrow. Keep it short.)
+        (Based on today's takeaway, list 2-3 specific Indian PSU Bank stocks. E.g., Name 2-3 PSU banks that are heavily dependent on infrastructure loans and explain why they are a good pick for tomorrow.)
         
         💡 **நாளைக்கான வியூகம்:**
         (1 actionable tip)
@@ -175,7 +175,7 @@ def generate_report(news_text, time_of_day):
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets and give specific stock picks."},
+                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets. You know that PSU banks are the biggest beneficiaries of loans in India."},
                 {"role": "user", "content": prompt}
             ],
             model="openai/gpt-oss-20b", 
@@ -184,8 +184,7 @@ def generate_report(news_text, time_of_day):
         )
         return chat_completion.choices[0].message.content
     except Exception as e:
-        return f"⚠️ AI எரர்: {e}"
-        
+        return f"⚠️ AI எரர்: {e}"        
 async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
