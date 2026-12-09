@@ -4,6 +4,12 @@ from datetime import datetime
 import pytz
 from groq import Groq
 from finance_calendar import EconomicCalendar
+import os
+try:
+    from finance_calendar import EconomicCalendar
+except ImportError:
+    os.system("pip install finance_calendar")
+    from finance_calendar import EconomicCalendar
 
 # ரகசியங்கள்
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
