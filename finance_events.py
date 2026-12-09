@@ -3,13 +3,8 @@ import requests
 from datetime import datetime
 import pytz
 from groq import Groq
-from finance_calendar import EconomicCalendar
-import os
-try:
-    from finance_calendar import EconomicCalendar
-except ImportError:
-    os.system("pip install finance_calendar")
-    from finance_calendar import EconomicCalendar
+import forexfactory
+import pandas as pd
 
 # ரகசியங்கள்
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
@@ -32,30 +27,33 @@ def send_telegram_alert(message):
 
 def get_economic_events():
     try:
-        # இன்றைய தேதிக்கான நிகழ்வுகளை எடுக்கிறோம்
+        # forexfactory மூலம் தரவை DataFrame ஆக எடுக்கிறோம்
+        # இங்கே 'high' மற்றும் 'medium' தாக்கம் உள்ள நிகழ்வுகளை மட்டும் எடுக்கலாம்
+        df = forexfactory.read(currencies=["USD"], impacts=["high", "medium"])
+        
+        # இன்றைய தேதியை மட்டும் வடிகட்டுதல்
         ist = pytz.timezone('Asia/Kolkata')
         today = datetime.now(ist).strftime('%Y-%m-%d')
         
-        # FinanceCalendar மூலம் தரவை எடுத்தல்
-        cal = EconomicCalendar()
-        events = cal.get_calendar() 
+        # datetime_utc காலம் UTC-வில் இருப்பதால், அதை IST-க்கு மாற்றி தேதியை ஒப்பிட வேண்டும்
+        df['date_ist'] = pd.to_datetime(df['datetime_utc']).dt.tz_convert(ist).dt.strftime('%Y-%m-%d')
+        today_events = df[df['date_ist'] == today]
         
-        # இன்றைய நிகழ்வுகளை மட்டும் வடிகட்டுதல்
-        today_events = [e for e in events if e['date'] == today]
-        
-        # முக்கியமான நிகழ்வுகளை மட்டும் தேர்ந்தெடுத்தல் (High Impact)
-        important_events = [e for e in today_events if e.get('impact') in ['High', 'Medium']]
-        
-        return important_events
+        return today_events
     except Exception as e:
         print(f"⚠️ Event Fetch Error: {e}")
-        return []
+        return pd.DataFrame() # காலி DataFrame திருப்பி அனுப்பு
 
-def summarize_events_in_tamil(events):
-    if not events:
+def summarize_events_in_tamil(events_df):
+    if events_df.empty:
         return "இன்று முக்கியமான பொருளாதார நிகழ்வுகள் எதுவும் இல்லை."
 
-    events_text = "\n".join([f"- {e['time']} : {e['event']} (Impact: {e['impact']})" for e in events])
+    # நிகழ்வுகளை டெக்ஸ்ட் ஆக மாற்றுதல்
+    events_list = []
+    for _, row in events_df.iterrows():
+        events_list.append(f"- {row['title']} (Impact: {row['impact']})")
+    
+    events_text = "\n".join(events_list)
 
     prompt = f"""
     Act as a Financial Analyst. Here are today's important Economic Events:
