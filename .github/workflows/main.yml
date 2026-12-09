@@ -33,6 +33,11 @@ jobs:
           STRING_SESSION: ${{ secrets.STRING_SESSION }}
         run: python main.py
 
+ on:
+   workflow_dispatch:
+   schedule:
+     - cron: '15 3 * * 1-5' # இந்திய நேரம் காலை 8:45 AM (UTC 3:15 AM). திங்கள்-வெள்ளி மட்டும்.
+
   run-scanner:
     runs-on: ubuntu-latest
     steps:
