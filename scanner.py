@@ -10,14 +10,13 @@ from groq import Groq
 BOT_TOKEN = os.environ.get("BOT_TOKEN") 
 CHAT_ID = os.environ.get("CHAT_ID")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-NEWS_API_KEY = os.environ.get("NEWS_API_KEY") # 👈 NewsAPI Key
+NEWS_API_KEY = os.environ.get("NEWS_API_KEY")
 
-# AI செட் அப்
 ai_client = Groq(api_key=GROQ_API_KEY)
 
 def send_telegram_alert(message):
-    if len(message) > 8000:
-        messages = [message[i:i+8000] for i in range(0, len(message), 8000)]
+    if len(message) > 4000:
+        messages = [message[i:i+4000] for i in range(0, len(message), 4000)]
         for msg in messages:
             url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
             payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
@@ -41,21 +40,22 @@ def check_technical_setup(symbol):
     sma_20 = df['SMA_20'].iloc[-1]
     rsi = df['RSI'].iloc[-1]
 
-    # தொழில்நுட்ப நிபந்தனை: விலை SMA 20-ஐ விட அதிகமாகவும், RSI 60-க்கும் குறைவாகவும் இருக்க வேண்டும்
     if latest_close > sma_20 and rsi < 60:
         return True, f"Price: ₹{latest_close:.2f} | RSI: {rsi:.2f}"
     else:
         return False, f"Failed Tech Check (RSI: {rsi:.2f})"
 
 def get_news_sentiment(symbol):
-    """NewsAPI மூலம் செய்திகளை எடுத்து, AI மூலம் பகுப்பாய்வு செய்கிறது"""
+    """செய்திகளை எடுத்து, பொருத்தமானதா என்று பரிசோதிக்கிறது"""
     try:
-        url = f"https://newsapi.org/v2/everything?q={symbol}&apiKey={NEWS_API_KEY}&language=en&pageSize=3"
+        # தேடலை மேம்படுத்த: "SYMBOL stock" என்று தேடுகிறோம்
+        query = f"{symbol} stock"
+        url = f"https://newsapi.org/v2/everything?q={query}&apiKey={NEWS_API_KEY}&language=en&pageSize=3&sortBy=publishedAt"
         response = requests.get(url).json()
         
         articles = response.get("articles", [])
         if not articles:
-            return "No recent news found."
+            return None # செய்தி இல்லை என்றால் விட்டுவிடு
         
         news_text = "\n".join([f"- {a['title']}: {a['description']}" for a in articles])
         
@@ -63,8 +63,11 @@ def get_news_sentiment(symbol):
         Analyze the following news headlines for the stock '{symbol}':
         {news_text}
         
-        Is the overall news sentiment for this stock Positive, Negative, or Neutral? 
-        Reply in exactly one word (Positive/Negative/Neutral) and a 1-line reason.
+        Is the news directly related to the company '{symbol}'? 
+        If NOT related (e.g., just a stadium name or unrelated), reply with exactly: "IRRELEVANT"
+        
+        If related, what is the sentiment? Reply in exactly this format:
+        [Positive/Negative/Neutral] - [1 line reason]
         """
         
         chat_completion = ai_client.chat.completions.create(
@@ -72,15 +75,21 @@ def get_news_sentiment(symbol):
             model="openai/gpt-oss-20b",
             temperature=0.3
         )
-        return chat_completion.choices[0].message.content.strip()
+        result = chat_completion.choices[0].message.content.strip()
+        
+        # AI சொன்னது IRRELEVANT என்றால், அதைத் தவிர்க்கவும்
+        if "IRRELEVANT" in result.upper():
+            return None
+        return result
+        
     except Exception as e:
-        return f"News Error: {e}"
+        return None
 
 def run_confluence_scanner():
     print("Starting Confluence Scanner...")
     
-    # 👇 இங்கே நீங்கள் 50-100 பங்குகள் வரை சேர்க்கலாம்
-    fundamental_stocks = [
+    # 👇 50-100 பங்குகள் வரை சேர்க்கலாம்
+fundamental_stocks = [
         "HAL", "TATAPOWER", "NMDC", "RELIANCE", "TCS", 
         "SBIN", "BANKBARODA", "CANARABANK", "PFC", "RECLTD", "GILLETTE", "CARTRADE", "NEULANDLAB", "GALLANTT", "360 ONE", "NATIONALUM", "Amber Enterp.", "PTCIL", "ACUTAAS", "Aegis Logistics", "HINDZINC", "GODFRYPHLP", "BRIGADE", "MCX", "HSCL", 
         "HEROMOTOR", "BAJAJHLDNG", "GRANULES", "OBEROIRLTY", "CHOICEIN", "NETWEB", "BPCL", "CUB", "APLAPOLLO", "MARUTI", "IFCI", "Bajaj-auto", "ATHER", "JWL", "POLYCAB", "MINDACORP", "NAVA",
@@ -95,15 +104,14 @@ def run_confluence_scanner():
         is_tech_good, details = check_technical_setup(stock)
         
         if is_tech_good:
-            # தொழில்நுட்பம் சரி என்றால், செய்தியைப் பார்க்கிறோம்
             print(f"  - {stock} Tech is GOOD. Checking News...")
             sentiment = get_news_sentiment(stock)
             
-            # செய்தி Positive அல்லது Neutral ஆக இருந்தால் மட்டும் பிக் செய்யலாம்
-            if "Positive" in sentiment or "Neutral" in sentiment:
+            # செய்தி தொடர்பில்லாதது என்றால் (None), அதைத் தவிர்க்கவும்
+            if sentiment:
                 best_buy_picks.append(f"✅ *{stock}*\nChart: {details}\nNews: {sentiment}")
             else:
-                print(f"  - {stock} News is Negative. Skipping.")
+                print(f"  - {stock} News is irrelevant or missing. Skipping.")
                 
     if best_buy_picks:
         alert_message = "🔥 *CONFLUENCE BUY ALERTS!* (Tech + News)\n\n" + "\n\n".join(best_buy_picks)
