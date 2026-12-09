@@ -113,7 +113,9 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "வெளிநாட்டு முதலீட்டாளர்கள் (FII)".
+        - TRANSLATION RULE: Use pure Tamil for common/everyday words (like கடன், பங்கு, சந்தை, வங்கி). 
+          BUT, for specific/complex technical & financial terms (like Project Acceleration, Liquidity, EBITDA, FII, Midcap), put the original English term in brackets. 
+          Example: "திட்ட வேகப்படுத்தல் (Project Acceleration)". Do NOT put brackets for simple words like "கடன் (loan)".
         
         Structure exactly like this:
         ☀️ **காலை சந்தை அறிக்கை**
@@ -128,13 +130,13 @@ def generate_report(news_text, time_of_day):
         (3-4 bullet points)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (Give a specific takeaway. If it's a bullish day for banking, mention how PSU banks in India are the greatest beneficiaries in terms of loans from government infrastructure & MSME projects.)
+        (If it's a bullish day for banking, mention how PSU banks in India are the greatest beneficiaries in loans from government infrastructure & MSME projects.)
         
         💡 **இன்றைய வியூகம் (Strategy):**
         (1 actionable tip)
         
         ⭐ **சிறந்த பங்குகள் (Top Picks):**
-        (Based on today's news, list 2-3 specific Indian PSU Bank stocks to watch. Explain why they are a good pick today based on loan growth. E.g., SBI, Bank of Baroda, Canara Bank.)
+        (Based on today's news, list 2-3 specific Indian PSU Bank stocks to watch. Explain why they are a good pick today based on loan growth.)
         """
     else:
         prompt = f"""
@@ -148,7 +150,7 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Translate everything into natural Tamil. BUT, for all technical/financial terms, put the original English term in brackets. Example: "அரசு வங்கிகள் (PSU Banks)".
+        - TRANSLATION RULE: Use pure Tamil for common/everyday words. BUT, for specific/complex technical terms, put the original English term in brackets. Example: "நடுத்தர நிறுவனங்கள் (Midcap)". Do NOT put brackets for simple words.
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
@@ -163,10 +165,10 @@ def generate_report(news_text, time_of_day):
         (2 bullet points)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (Give a specific takeaway. E.g., "வங்கித் துறையில் (Banking sector), குறிப்பாக அரசு உரிமை கொண்ட வங்கிகள் (PSU Banks) அரசு திட்டங்கள் மற்றும் உட்கட்டமைப்பு (Infrastructure) கடன்களில் அதிக பயனடைந்து வருகின்றன.")
+        (Give a specific takeaway. E.g., "வங்கித் துறையில், அரசு உரிமை கொண்ட வங்கிகள் (PSU Banks) உட்கட்டமைப்பு (Infrastructure) கடன்களில் அதிக பயனடைந்து வருகின்றன.")
         
         ⭐ **சிறந்த பங்குகள் (Top Picks for Tomorrow):**
-        (Based on today's takeaway, list 2-3 specific Indian PSU Bank stocks. E.g., Name 2-3 PSU banks that are heavily dependent on infrastructure loans and explain why they are a good pick for tomorrow.)
+        (Based on today's takeaway, list 2-3 specific Indian PSU Bank stocks. Explain why they are a good pick for tomorrow.)
         
         💡 **நாளைக்கான வியூகம்:**
         (1 actionable tip)
@@ -175,7 +177,7 @@ def generate_report(news_text, time_of_day):
     try:
         chat_completion = client.chat.completions.create(
             messages=[
-                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You always put English technical terms in brackets. You know that PSU banks are the biggest beneficiaries of loans in India."},
+                {"role": "system", "content": "You are a Financial Analyst writing in natural Tamil. You do not put English brackets for simple words, but only for complex technical terms."},
                 {"role": "user", "content": prompt}
             ],
             model="openai/gpt-oss-20b", 
