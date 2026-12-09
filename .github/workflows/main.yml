@@ -52,7 +52,7 @@ jobs:
         run: python scanner.py
 
   run-finance-calendar:
-    if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
+    if: false
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
