@@ -95,7 +95,7 @@ fundamental_stocks = [
         "PAYTM", "ETERNAL", "NAVINFLUOR", "DIXON", "AUROPHARMA", "KALYANKJIL", "MSUMI", "THERMAX", "PRESTIGE"
     ] 
     
-    best_buy_picks = []
+best_buy_picks = []
     
     for stock in fundamental_stocks:
         print(f"Checking {stock}...")
