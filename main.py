@@ -113,9 +113,7 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Use pure Tamil for common/everyday words (like கடன், பங்கு, சந்தை, வங்கி). 
-          BUT, for specific/complex technical & financial terms (like Project Acceleration, Liquidity, EBITDA, FII, Midcap), put the original English term in brackets. 
-          Example: "திட்ட வேகப்படுத்தல் (Project Acceleration)". Do NOT put brackets for simple words like "கடன் (loan)".
+        - TRANSLATION RULE: Use pure Tamil for common words. BUT, for specific technical terms, put the original English term in brackets. Example: "திட்ட வேகப்படுத்தல் (Project Acceleration)".
         
         Structure exactly like this:
         ☀️ **காலை சந்தை அறிக்கை**
@@ -127,16 +125,16 @@ def generate_report(news_text, time_of_day):
         (Include exact Nifty and Sensex numbers)
         
         📈 **கவனம் செலுத்த வேண்டிய துறைகள்:**
-        (3-4 bullet points)
+        (3-4 bullet points based on the news provided)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (If it's a bullish day for banking, mention how PSU banks in India are the greatest beneficiaries in loans from government infrastructure & MSME projects.)
+        (Based ONLY on the news provided above, give a UNIQUE takeaway for today. Do NOT mention PSU banks unless the news is specifically about them.)
         
         💡 **இன்றைய வியூகம் (Strategy):**
-        (1 actionable tip)
+        (1 actionable tip based on today's news)
         
         ⭐ **சிறந்த பங்குகள் (Top Picks):**
-        (Based on today's news, list 2-3 specific Indian PSU Bank stocks to watch. Explain why they are a good pick today based on loan growth.)
+        (Based on today's specific takeaway, suggest 2-3 stocks. Do NOT default to SBI/HDFC/Axis unless the news is about banking.)
         """
     else:
         prompt = f"""
@@ -150,7 +148,7 @@ def generate_report(news_text, time_of_day):
         CRITICAL RULES:
         - DO NOT use Tables.
         - Use the EXACT numbers from "Live Data".
-        - TRANSLATION RULE: Use pure Tamil for common/everyday words. BUT, for specific/complex technical terms, put the original English term in brackets. Example: "நடுத்தர நிறுவனங்கள் (Midcap)". Do NOT put brackets for simple words.
+        - TRANSLATION RULE: Use pure Tamil for common words. BUT, for specific technical terms, put the original English term in brackets.
 
         Structure exactly like this:
         🌙 **மாலை சந்தை அறிக்கை**
@@ -159,16 +157,16 @@ def generate_report(news_text, time_of_day):
         (Include exact numbers and market mood)
         
         📈 **துறை செயல்திறன்:**
-        (3-4 bullet points on sectors. Highlight PSU Bank performance if applicable)
+        (3-4 bullet points on sectors based on the news)
         
         🌍 **நாளைக்கான உலகளாவிய குறிப்புகள்:**
         (2 bullet points)
         
         🎯 **இன்றைய முக்கிய கவனம் (Today's Takeaway):**
-        (Give a specific takeaway. E.g., "வங்கித் துறையில், அரசு உரிமை கொண்ட வங்கிகள் (PSU Banks) உட்கட்டமைப்பு (Infrastructure) கடன்களில் அதிக பயனடைந்து வருகின்றன.")
+        (Based ONLY on the news provided above, give a UNIQUE takeaway for today. Do NOT mention PSU banks unless the news is specifically about them.)
         
         ⭐ **சிறந்த பங்குகள் (Top Picks for Tomorrow):**
-        (Based on today's takeaway, list 2-3 specific Indian PSU Bank stocks. Explain why they are a good pick for tomorrow.)
+        (Based on today's specific takeaway, suggest 2-3 stocks. Do NOT default to SBI/HDFC/Axis unless the news is about banking.)
         
         💡 **நாளைக்கான வியூகம்:**
         (1 actionable tip)
