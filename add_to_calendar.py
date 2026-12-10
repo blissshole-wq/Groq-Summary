@@ -1,17 +1,17 @@
 import os
+import json
 import pickle
 import base64
+from datetime import datetime, timedelta
+import pytz
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
-import requests
-from datetime import datetime
 
 SCOPES = ['https://www.googleapis.com/auth/calendar']
 
 def get_calendar_service():
     creds = None
-    # Base64-ல் இருந்து token-ஐ decode செய்கிறோம்
     token_b64 = os.environ.get("GCAL_TOKEN")
     if token_b64:
         creds = pickle.loads(base64.b64decode(token_b64))
@@ -29,41 +29,39 @@ def get_calendar_service():
             
     return build('calendar', 'v3', credentials=creds)
 
-def add_event_to_calendar(service, title, description, start_time, end_time):
+def add_event(service, title, desc, start_date):
+    # நிகழ்வு நேரத்தைக் குறிப்பிடுகிறோம் (காலை 10:00 முதல் 11:00 வரை)
+    start_time = f"{start_date}T10:00:00+05:30"
+    end_time = f"{start_date}T11:00:00+05:30"
+    
     event = {
         'summary': title,
-        'description': description,
-        'start': {
-            'dateTime': start_time,
-            'timeZone': 'Asia/Kolkata',
-        },
-        'end': {
-            'dateTime': end_time,
-            'timeZone': 'Asia/Kolkata',
-        },
+        'description': desc,
+        'start': {'dateTime': start_time, 'timeZone': 'Asia/Kolkata'},
+        'end': {'dateTime': end_time, 'timeZone': 'Asia/Kolkata'},
     }
     try:
         event = service.events().insert(calendarId='primary', body=event).execute()
-        print(f"✅ Event added: {event.get('htmlLink')}")
+        print(f"✅ Event added: {title} on {start_date}")
     except Exception as e:
-        print(f"❌ Error adding event: {e}")
+        print(f"❌ Error adding {title}: {e}")
 
-def run_calendar_adder():
-    print("Fetching Economic Events to add to Google Calendar...")
-    # இங்கே உங்கள் Economic Events API (உ.ம்: Finnhub அல்லது வேறு) மூலம் தரவை எடுக்க வேண்டும்
-    # உதாரணத்திற்கு, ஒரு பொதுவான நிகழ்வைச் சேர்க்கிறோம்.
-    
+def run_adder():
+    print("Adding events from JSON to Google Calendar...")
     service = get_calendar_service()
     
-    # உதாரண நிகழ்வு (இதை API மூலம் தானாக மாற்றலாம்)
-    add_event_to_calendar(
-        service, 
-        title="RBI Policy Meeting", 
-        description="Impact: High. Watch for interest rate changes.", 
-        start_time="2026-12-15T10:00:00+05:30", 
-        end_time="2026-12-15T11:00:00+05:30"
-    )
+    # JSON ஃபைலைப் படிக்கிறோம்
+    if not os.path.exists('events_list.json'):
+        print("❌ events_list.json file not found!")
+        return
+
+    with open('events_list.json', 'r') as f:
+        events = json.load(f)
+        
+    for e in events:
+        add_event(service, e['title'], f"Impact: {e['impact']} - {e['description']}", e['date'])
+    
     print("Done!")
 
 if __name__ == "__main__":
-    run_calendar_adder()
+    run_adder()
