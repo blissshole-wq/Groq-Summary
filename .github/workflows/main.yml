@@ -45,7 +45,7 @@ jobs:
         run: python scanner.py
 
   run-calendar-events:
-      add-to-google-calendar:
+  add-to-google-calendar:
   runs-on: ubuntu-latest
   steps:
       - name: Checkout Code
@@ -65,8 +65,8 @@ jobs:
           GCAL_CREDENTIALS: ${{ secrets.GCAL_CREDENTIALS }}
         run: python add_to_calendar.py
     
-    runs-on: ubuntu-latest
-    steps:
+  runs-on: ubuntu-latest
+  steps:
       - name: Checkout Code
         uses: actions/checkout@v4
       - name: Setup Python
