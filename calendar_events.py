@@ -58,12 +58,13 @@ def summarize_events_in_tamil(events):
 
     events_text = "\n".join(events)
 
+    # AI-க்கு நாம் கொடுக்கும் கட்டளை
     prompt = f"""
-    Act as a Financial Analyst. Here are the upcoming Economic/Finance Events:
+    Act as a Financial Analyst. Here are the upcoming events from my calendar:
     {events_text}
     
     Write a short summary in TAMIL for a trader.
-    - Explain what these events are in simple Tamil.
+    - Explain what these specific events mean in simple Tamil. (Do not say there are no events; analyze the ones provided).
     - How will they impact the Indian Stock Market (Nifty/Sensex)?
     - Use English technical terms in brackets where necessary.
     - Use emojis.
@@ -82,7 +83,6 @@ def summarize_events_in_tamil(events):
         return chat_completion.choices[0].message.content
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-
 def run_calendar_events():
     print("Fetching Events from ICS...")
     events = get_events_from_ics()
