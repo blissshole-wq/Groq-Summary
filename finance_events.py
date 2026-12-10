@@ -98,7 +98,6 @@ def run_economic_calendar():
         # முக்கியமான நிகழ்வுகளை மட்டும் வடிகட்டுதல்
     important_events = [e for e in events if e.get('impact') in [2, 3]]
     print(f"DEBUG: Important events after filter: {len(important_events)}") # 👈 இதைச் சேர்க்கவும்
-        
         return important_events
     print(f"Found {len(events)} important events today.")
     summary = summarize_events_in_tamil(events)
