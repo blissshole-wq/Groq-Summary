@@ -4,6 +4,6 @@ groq
 telethon
 yfinance
 pandas
-pandas-ta-classic
-apscheduler
+pandas_ta_classic
 icalendar
+investpy
