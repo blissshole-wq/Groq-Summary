@@ -1,22 +1,10 @@
 name: Anandan's Trading System
 
 on:
-  workflow_dispatch: # மேனுவலாக ரன் செய்ய
-  schedule:
-    # 1. காலை 7:00 AM IST (Summary)
-    - cron: '30 1 * * *'
-    # 2. இரவு 8:00 PM IST (Summary)
-    - cron: '30 14 * * *'
-    # 3. காலை 9:00 AM IST (Scanner - திங்கள் முதல் வெள்ளி வரை)
-    - cron: '30 3 * * 1-5'
-    # 4. காலை 8:00 AM IST (Calendar Events - தினமும்)
-    - cron: '30 2 * * *'
-    # 5. காலை 8:15 AM IST (Finance Events - தினமும்)
-    - cron: '45 2 * * *'
+  workflow_dispatch: # cron-job.org மற்றும் மேனுவல் ரன்னுக்கு மட்டும்
 
 jobs:
   run-summary:
-    if: github.event.schedule == '30 1 * * *' || github.event.schedule == '30 14 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -38,7 +26,6 @@ jobs:
         run: python main.py
 
   run-scanner:
-    if: github.event.schedule == '30 3 * * 1-5' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -58,7 +45,6 @@ jobs:
         run: python scanner.py
 
   run-calendar-events:
-    if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -78,7 +64,6 @@ jobs:
         run: python calendar_events.py
 
   run-finance-events:
-    if: github.event.schedule == '45 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -94,5 +79,4 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
         run: python finance_events.py
