@@ -29,7 +29,7 @@ def get_calendar_service():
             
     return build('calendar', 'v3', credentials=creds)
 
-def add_event(service, title, desc, start_date, calendar_id='map la'):
+def add_event(service, title, desc, start_date, calendar_id='blissshole@gmail.com'):
     start_time = f"{start_date}T10:00:00+05:30"
     end_time = f"{start_date}T11:00:00+05:30"
     
@@ -74,7 +74,7 @@ def run_adder():
         
     for e in events:
     # உங்கள் 'map la' காலெண்டரின் ID-ஐ இங்கே போடுங்கள்
-        MAP_LA_CALENDAR_ID = 'map la' 
+        MAP_LA_CALENDAR_ID = 'blissshole@gmail.com' 
         add_event(service, e['title'], f"Impact: {e['impact']} - {e['description']}", e['date'], calendar_id=MAP_LA_CALENDAR_ID)
     
     print("Done!")
