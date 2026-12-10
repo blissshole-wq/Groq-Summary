@@ -3,12 +3,12 @@ import requests
 from datetime import datetime
 import pytz
 from groq import Groq
+import investpy
 
 # ரகசியங்கள்
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-FINNHUB_API_KEY = os.environ.get("FINNHUB_API_KEY")
 
 ai_client = Groq(api_key=GROQ_API_KEY)
 
@@ -26,25 +26,27 @@ def send_telegram_alert(message):
 
 def get_economic_events():
     try:
+        events = []
         ist = pytz.timezone('Asia/Kolkata')
-        today_date = datetime.now(ist)
+        today = datetime.now(ist).strftime('%d/%m/%Y')
         
-        from_date = today_date.strftime('%Y-%m-%d')
-        to_date = from_date
+        # இந்தியா மற்றும் அமெரிக்கா இரண்டிற்கும் நிகழ்வுகளை எடுக்கிறோம்
+        for country in ['india', 'united states']:
+            try:
+                df = investpy.economic_calendar(countries=[country])
+                today_events = df[df['date'] == today]
+                
+                for _, row in today_events.iterrows():
+                    # Importance ஃபில்டர் (high, medium)
+                    importance = row.get('importance', 'low')
+                    if importance in ['high', 'medium']:
+                        events.append(f"- {row['time']} : {row['event']} (Country: {country.title()}, Impact: {importance})")
+            except Exception as e:
+                print(f"⚠️ {country} events error: {e}")
+                continue
         
-        # 👇 இங்கே தான் url வரையறுக்கப்பட்டுள்ளது
-        url = f"https://finnhub.io/api/v1/calendar/economic?from={from_date}&to={to_date}&token={FINNHUB_API_KEY}"
-        
-        response = requests.get(url)
-        data = response.json()
-        
-        events = data.get("economicCalendar", [])
-        print(f"DEBUG: Total events from API: {len(events)}")
-        
-        important_events = [e for e in events if e.get('impact') in [2, 3]]
-        print(f"DEBUG: Important events after filter: {len(important_events)}")
-        
-        return important_events
+        print(f"DEBUG: Found {len(events)} events for today.")
+        return events
     except Exception as e:
         print(f"⚠️ Event Fetch Error: {e}")
         return []
@@ -53,17 +55,14 @@ def summarize_events_in_tamil(events):
     if not events:
         return "இன்று முக்கியமான பொருளாதார நிகழ்வுகள் எதுவும் இல்லை."
 
-    events_text = ""
-    for e in events:
-        impact_level = "High" if e.get('impact') == 3 else "Medium"
-        events_text += f"- {e.get('time')} : {e.get('event')} (Impact: {impact_level})\n"
+    events_text = "\n".join(events)
 
     prompt = f"""
-    Act as a Financial Analyst. Here are today's important Economic Events:
+    Act as a Financial Analyst. Here are today's important Economic Events (India & US):
     {events_text}
     
     Write a short summary in TAMIL for a trader.
-    - Explain what these events are in simple Tamil.
+    - Explain what these specific events mean in simple Tamil.
     - How will they impact the Indian Stock Market (Nifty/Sensex)?
     - Use English technical terms in brackets where necessary.
     - Use emojis.
@@ -84,15 +83,13 @@ def summarize_events_in_tamil(events):
         return f"⚠️ AI எரர்: {e}"
 
 def run_economic_calendar():
-    print("Fetching Economic Events from Finnhub...")
-    
-    # இங்கே எந்த url-ம் வரையறுக்கப்படவில்லை
+    print("Fetching Economic Events (India + US)...")
     events = get_economic_events()
     
     print(f"Found {len(events)} important events today.")
     summary = summarize_events_in_tamil(events)
     
-    final_msg = f"📅 **இன்றைய பொருளாதார நிகழ்வுகள் (Economic Calendar)**\n\n{summary}"
+    final_msg = f"📅 **இன்றைய பொருளாதார நிகழ்வுகள்**\n\n{summary}"
     send_telegram_alert(final_msg)
     print("Alert Sent!")
 
