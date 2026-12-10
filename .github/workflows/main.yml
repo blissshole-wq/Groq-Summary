@@ -10,28 +10,23 @@ on:
     # 3. காலை 9:00 AM IST (Scanner - திங்கள் முதல் வெள்ளி வரை)
     - cron: '30 3 * * 1-5'
     # 4. காலை 8:00 AM IST (Calendar Events - தினமும்)
-    - cron: '30 1 * * *'
-	# 5. காலை 8:00 AM IST (Calendar Events - தினமும்)
     - cron: '30 2 * * *'
-	
+    # 5. காலை 8:15 AM IST (Finance Events - தினமும்)
+    - cron: '45 2 * * *'
 
 jobs:
   run-summary:
-    # காலை 7 மணி அல்லது இரவு 8 மணி ஷெட்யூல்களுக்கு மட்டும் இது ரன் ஆகும்
     if: github.event.schedule == '30 1 * * *' || github.event.schedule == '30 14 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-          
       - name: Install Requirements
         run: pip install -r requirements.txt
-        
       - name: Run AI Summary
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -43,21 +38,17 @@ jobs:
         run: python main.py
 
   run-scanner:
-    # காலை 9 மணி ஷெட்யூலுக்கு மட்டும் இது ரன் ஆகும்
     if: github.event.schedule == '30 3 * * 1-5' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-          
       - name: Install Requirements
         run: pip install -r requirements.txt
-        
       - name: Run Stock Scanner
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -65,42 +56,19 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
         run: python scanner.py
-  run-finance-calendar:
-    if: github.event.schedule == '30 1 * * *' || github.event_name == 'workflow_dispatch'
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - name: Install Requirements
-        run: pip install -r requirements.txt
-      - name: Run Finance Calendar
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}  # 👈 இதைச் சேர்க்கவும்
-        run: python finance_events.py
 
   run-calendar-events:
-    # காலை 8 மணி ஷெட்யூலுக்கு மட்டும் இது ரன் ஆகும்
     if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
-        
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.10'
-          
       - name: Install Requirements
         run: pip install -r requirements.txt
-        
       - name: Run Calendar Events
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
@@ -108,4 +76,23 @@ jobs:
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
           ICS_URL: ${{ secrets.ICS_URL }}
         run: python calendar_events.py
-		
+
+  run-finance-events:
+    if: github.event.schedule == '45 2 * * *' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install Requirements
+        run: pip install -r requirements.txt
+      - name: Run Finance Events
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}
+        run: python finance_events.py
