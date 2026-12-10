@@ -8,7 +8,7 @@ from groq import Groq
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-FINNHUB_API_KEY = os.environ.get("FINNHUB_API_KEY") # 👈 புதிய கீ
+FINNHUB_API_KEY = os.environ.get("FINNHUB_API_KEY")
 
 ai_client = Groq(api_key=GROQ_API_KEY)
 
@@ -26,25 +26,23 @@ def send_telegram_alert(message):
 
 def get_economic_events():
     try:
-        # இன்றைய தேதியைக் கண்டறிகிறோம்
         ist = pytz.timezone('Asia/Kolkata')
         today_date = datetime.now(ist)
         
-        # Finnhub API-க்கான தேதி வடிவம் (YYYY-MM-DD)
         from_date = today_date.strftime('%Y-%m-%d')
-        to_date = from_date # இன்றைய நிகழ்வுகள் மட்டும்
+        to_date = from_date
         
-        # Finnhub Economic Calendar API
+        # 👇 இங்கே தான் url வரையறுக்கப்பட்டுள்ளது
         url = f"https://finnhub.io/api/v1/calendar/economic?from={from_date}&to={to_date}&token={FINNHUB_API_KEY}"
         
         response = requests.get(url)
         data = response.json()
         
         events = data.get("economicCalendar", [])
+        print(f"DEBUG: Total events from API: {len(events)}")
         
-        # முக்கியமான நிகழ்வுகளை மட்டும் வடிகட்டுதல் (High/Medium Impact)
-        # Finnhub-ல் 'impact' 1 (Low), 2 (Medium), 3 (High) என்று இருக்கும்
         important_events = [e for e in events if e.get('impact') in [2, 3]]
+        print(f"DEBUG: Important events after filter: {len(important_events)}")
         
         return important_events
     except Exception as e:
@@ -57,7 +55,6 @@ def summarize_events_in_tamil(events):
 
     events_text = ""
     for e in events:
-        # impact 3 = High, impact 2 = Medium
         impact_level = "High" if e.get('impact') == 3 else "Medium"
         events_text += f"- {e.get('time')} : {e.get('event')} (Impact: {impact_level})\n"
 
@@ -88,19 +85,10 @@ def summarize_events_in_tamil(events):
 
 def run_economic_calendar():
     print("Fetching Economic Events from Finnhub...")
+    
+    # இங்கே எந்த url-ம் வரையறுக்கப்படவில்லை
     events = get_economic_events()
-      
-    response = requests.get(url)
-    data = response.json()
-        
-    events = data.get("economicCalendar", [])
-    print(f"DEBUG: Total events from API: {len(events)}") # 👈 இதைச் சேர்க்கவும்
-        
-    # முக்கியமான நிகழ்வுகளை மட்டும் வடிகட்டுதல்
-    important_events = [e for e in events if e.get('impact') in [2, 3]]
-    print(f"DEBUG: Important events after filter: {len(important_events)}") # 👈 இதைச் சேர்க்கவும்
-        
-    return important_events
+    
     print(f"Found {len(events)} important events today.")
     summary = summarize_events_in_tamil(events)
     
