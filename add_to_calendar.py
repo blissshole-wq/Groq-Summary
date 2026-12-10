@@ -30,10 +30,7 @@ def get_calendar_service():
     return build('calendar', 'v3', credentials=creds)
 
 def add_event(service, title, desc, start_date):
-    # நிகழ்வு நேரத்தைக் குறிப்பிடுகிறோம் (காலை 10:00 முதல் 11:00 வரை)
-    start_time = f"{start_date}T10:00:00+05:30"
-    end_time = f"{start_date}T11:00:00+05:30"
-    
+    # ... (மற்ற கோட்கள்)
     event = {
         'summary': title,
         'description': desc,
@@ -41,7 +38,8 @@ def add_event(service, title, desc, start_date):
         'end': {'dateTime': end_time, 'timeZone': 'Asia/Kolkata'},
     }
     try:
-        event = service.events().insert(calendarId='primary', body=event).execute()
+        # 👇 'primary'-க்கு பதிலாக உங்கள் 'map la' ID-ஐ போடுங்கள்
+        event = service.events().insert(calendarId='https://calendar.google.com/calendar/embed?src=blissshole%40gmail.com&ctz=Asia%2FKolkata', body=event).execute()
         print(f"✅ Event added: {title} on {start_date}")
     except Exception as e:
         print(f"❌ Error adding {title}: {e}")
