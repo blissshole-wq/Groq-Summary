@@ -6,4 +6,4 @@ yfinance
 pandas
 pandas-ta-classic
 apscheduler
-
+icalendar
