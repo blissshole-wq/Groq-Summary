@@ -89,7 +89,17 @@ def summarize_events_in_tamil(events):
 def run_economic_calendar():
     print("Fetching Economic Events from Finnhub...")
     events = get_economic_events()
-    
+    response = requests.get(url)
+        data = response.json()
+        
+        events = data.get("economicCalendar", [])
+        print(f"DEBUG: Total events from API: {len(events)}") # 👈 இதைச் சேர்க்கவும்
+        
+        # முக்கியமான நிகழ்வுகளை மட்டும் வடிகட்டுதல்
+        important_events = [e for e in events if e.get('impact') in [2, 3]]
+        print(f"DEBUG: Important events after filter: {len(important_events)}") # 👈 இதைச் சேர்க்கவும்
+        
+        return important_events
     print(f"Found {len(events)} important events today.")
     summary = summarize_events_in_tamil(events)
     
