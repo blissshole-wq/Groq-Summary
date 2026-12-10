@@ -29,7 +29,7 @@ def get_calendar_service():
             
     return build('calendar', 'v3', credentials=creds)
 
-def add_event(service, title, desc, start_date, calendar_id='primary'):
+def add_event(service, title, desc, start_date, calendar_id='https://calendar.google.com/calendar/embed?src=blissshole%40gmail.com&ctz=Asia%2FKolkata'):
     # நிகழ்வு நேரத்தைக் குறிப்பிடுகிறோம் (காலை 10:00 முதல் 11:00 வரை)
     start_time = f"{start_date}T10:00:00+05:30"
     end_time = f"{start_date}T11:00:00+05:30"
@@ -41,7 +41,7 @@ def add_event(service, title, desc, start_date, calendar_id='primary'):
         'end': {'dateTime': end_time, 'timeZone': 'Asia/Kolkata'},
     }
     try:
-        event = service.events().insert(calendarId=calendar_id, body=event).execute()
+        event = service.events().insert(calendarId='https://calendar.google.com/calendar/embed?src=blissshole%40gmail.com&ctz=Asia%2FKolkata', body=event).execute()
         print(f"✅ Event added: {title} on {start_date}")
     except Exception as e:
         print(f"❌ Error adding {title}: {e}")
@@ -59,7 +59,9 @@ def run_adder():
         events = json.load(f)
         
     for e in events:
-        add_event(service, e['title'], f"Impact: {e['impact']} - {e['description']}", e['date'])
+    # உங்கள் 'map la' காலெண்டரின் ID-ஐ இங்கே போடுங்கள்
+        MAP_LA_CALENDAR_ID = 'https://calendar.google.com/calendar/embed?src=blissshole%40gmail.com&ctz=Asia%2FKolkata' 
+        add_event(service, e['title'], f"Impact: {e['impact']} - {e['description']}", e['date'], calendar_id=MAP_LA_CALENDAR_ID)
     
     print("Done!")
 
