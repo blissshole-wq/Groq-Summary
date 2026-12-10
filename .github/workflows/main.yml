@@ -52,7 +52,7 @@ jobs:
         run: python scanner.py
 
   run-finance-calendar:
-    if: false
+    if: github.event.schedule == '30 2 * * *' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
       - name: Checkout Code
@@ -60,7 +60,7 @@ jobs:
       - name: Setup Python
         uses: actions/setup-python@v5
         with:
-          python-version: '3.11'  # 👈 இங்கே மட்டும் 3.11 கொடுக்கப்பட்டுள்ளது
+          python-version: '3.10'
       - name: Install Requirements
         run: pip install -r requirements.txt
       - name: Run Finance Calendar
@@ -68,4 +68,5 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          FINNHUB_API_KEY: ${{ secrets.FINNHUB_API_KEY }}  # 👈 இதைச் சேர்க்கவும்
         run: python finance_events.py
