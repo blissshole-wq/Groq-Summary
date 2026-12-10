@@ -3,7 +3,7 @@ import requests
 from datetime import datetime
 import pytz
 from groq import Groq
-import investpy
+
 
 # ரகசியங்கள்
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
