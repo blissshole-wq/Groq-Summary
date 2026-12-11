@@ -102,6 +102,11 @@ def generate_entry_alerts(messages):
             temperature=0.4, max_tokens=800
         )
         result = chat_completion.choices[0].message.content
+        # 👇 இதை இங்கே சேர்க்கவும்
+        print(f"DEBUG ENTRY AI Response: {result}")
+        
+        if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
+            return "NO_ENTRY_ALERT"
         
         # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
         if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
@@ -139,7 +144,12 @@ def generate_exit_alerts(messages):
             temperature=0.3, max_tokens=800
         )
         result = chat_completion.choices[0].message.content
+
+        # 👇 இதை இங்கே சேர்க்கவும்
+        print(f"DEBUG ENTRY AI Response: {result}")
         
+        if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
+            return "NO_ENTRY_ALERT"
         # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
         if "NO_EXIT_ALERT" in result or "Stock Name" not in result:
             return "NO_EXIT_ALERT"
