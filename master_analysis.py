@@ -77,6 +77,7 @@ async def fetch_recent_messages(hours=12):
     # 👇 மொத்த டெக்ஸ்ட்டும் 4000 எழுத்துக்களுக்கு மேல் போகாமல் வெட்டுகிறோம்
     final_text = "\n---\n".join(all_messages)
     return final_text[:4000]
+
 def generate_entry_alerts(messages):
     combined_text = "\n---\n".join(messages)
     prompt = f"""
