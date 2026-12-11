@@ -156,8 +156,7 @@ def generate_exit_alerts(messages):
         return result
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-        
-async def main():
+        async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
     
@@ -168,24 +167,28 @@ async def main():
     messages = await fetch_recent_messages(hours=12)
     if messages:
         result = generate_entry_alerts(messages)
-        # 👇 AI பதில் காலியாக இல்லை என்றால் மட்டும் அனுப்பு
-        if result and "NO_ENTRY_ALERT" not in result:
+        print(f"DEBUG ENTRY AI Response: {result}") # 👈 இங்கே அச்சிடுகிறோம்
+        
+        # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_ENTRY_ALERT இல்லை என்றால் மட்டும் அனுப்பு
+        if result and result.strip() != "" and "NO_ENTRY_ALERT" not in result and "NOENTRYALERT" not in result:
             send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
             print("Entry Alert Sent!")
         else:
-            print("No entry alert generated (AI returned empty or NO_ENTRY_ALERT).")
+            print("No valid entry alert generated.")
     
     # 2. Exit Alerts
     print("Checking Exit Alerts...")
     messages_exit = await fetch_recent_messages(hours=1)
     if messages_exit:
         result_exit = generate_exit_alerts(messages_exit)
-        # 👇 AI பதில் காலியாக இல்லை என்றால் மட்டும் அனுப்பு
-        if result_exit and "NO_EXIT_ALERT" not in result_exit:
+        print(f"DEBUG EXIT AI Response: {result_exit}") # 👈 இங்கே அச்சிடுகிறோம்
+        
+        # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_EXIT_ALERT இல்லை என்றால் மட்டும் அனுப்பு
+        if result_exit and result_exit.strip() != "" and "NO_EXIT_ALERT" not in result_exit and "NOEXITALERT" not in result_exit:
             send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
             print("Exit Alert Sent!")
         else:
-            print("No exit alert generated (AI returned empty or NO_EXIT_ALERT).")
+            print("No valid exit alert generated.")
 
 if __name__ == "__main__":
     import asyncio
