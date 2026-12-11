@@ -1,20 +1,2 @@
 [
-    {
-        "title": "RBI Monetary Policy Meeting",
-        "date": "2026-02-06",
-        "impact": "High",
-        "description": "RBI Repo Rate Decision. Watch for interest rate changes."
-    },
-    {
-        "title": "US FOMC Meeting",
-        "date": "2026-03-18",
-        "impact": "High",
-        "description": "Federal Reserve Interest Rate Decision."
-    },
-    {
-        "title": "India CPI Inflation Data",
-        "date": "2026-04-12",
-        "impact": "Medium",
-        "description": "Consumer Price Index data release."
-    }
 ]
