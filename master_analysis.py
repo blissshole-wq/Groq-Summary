@@ -165,14 +165,14 @@ async def main():
     
     # 1. Entry Alerts
     print("Generating Entry Alerts...")
-    messages = await fetch_recent_messages(hours=12)
-    if messages:
-        result = generate_entry_alerts(messages)
-        print(f"DEBUG ENTRY AI Response: {result}") 
+    messages_entry = await fetch_recent_messages(hours=12)
+    if messages_entry:
+        result_entry = generate_entry_alerts(messages_entry)
+        print(f"DEBUG ENTRY AI Response: {result_entry}") 
         
         # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_ENTRY_ALERT இல்லை என்றால் மட்டும் அனுப்பு
-        if result and result.strip() != "" and "NO_ENTRY_ALERT" not in result:
-            send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
+        if result_entry and result_entry.strip() != "" and "NO_ENTRY_ALERT" not in result_entry:
+            send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result_entry}")
             print("Entry Alert Sent!")
         else:
             print("No valid entry alert generated.")
