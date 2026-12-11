@@ -44,6 +44,26 @@ jobs:
           NEWS_API_KEY: ${{ secrets.NEWS_API_KEY }}
         run: python scanner.py
 
+  add-to-google-calendar:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.10'
+      - name: Install Requirements
+        run: pip install -r requirements.txt
+      - name: Add Events to Calendar
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          GCAL_TOKEN: ${{ secrets.GCAL_TOKEN }}
+          GCAL_CREDENTIALS: ${{ secrets.GCAL_CREDENTIALS }}
+        run: python add_to_calendar.py
+  
   run-google-calendar-summary:
     runs-on: ubuntu-latest
     steps:
@@ -64,22 +84,4 @@ jobs:
           GCAL_CREDENTIALS: ${{ secrets.GCAL_CREDENTIALS }}
         run: python google_calendar_summary.py
   
-  add-to-google-calendar:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout Code
-        uses: actions/checkout@v4
-      - name: Setup Python
-        uses: actions/setup-python@v5
-        with:
-          python-version: '3.10'
-      - name: Install Requirements
-        run: pip install -r requirements.txt
-      - name: Add Events to Calendar
-        env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHAT_ID: ${{ secrets.CHAT_ID }}
-          GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          GCAL_TOKEN: ${{ secrets.GCAL_TOKEN }}
-          GCAL_CREDENTIALS: ${{ secrets.GCAL_CREDENTIALS }}
-        run: python add_to_calendar.py
+
