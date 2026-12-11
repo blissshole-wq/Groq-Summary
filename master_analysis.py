@@ -84,8 +84,9 @@ def generate_entry_alerts(messages):
     1. Identify which sector is OVERHEATED (profit-taking risk).
     2. Identify which sector is UNDERVALUED (where money might rotate).
     3. Pick 1 BEST stock to buy today based on this rotation.
-    4. Use this exact format:
+    4. MANDATORY: You MUST provide the Stock Name, Entry Price, Target, Stop Loss, and Reason. If you cannot find a clear setup, reply exactly: "NO_ENTRY_ALERT".
     
+    Format:
     🎯 **Stock Name** (Sector)
     - Entry: [Price]
     - Target: [Price]
@@ -100,13 +101,18 @@ def generate_entry_alerts(messages):
             model="openai/gpt-oss-20b",
             temperature=0.4, max_tokens=800
         )
-        return chat_completion.choices[0].message.content
+        result = chat_completion.choices[0].message.content
+        
+        # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
+        if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
+            return "NO_ENTRY_ALERT"
+        return result
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
 
 def generate_exit_alerts(messages):
     combined_text = "\n---\n".join(messages)
-    portfolio_text = ", ".join(config.MY_PORTFOLIO) # 👈 config-ல் இருந்து படிக்கிறோம்
+    portfolio_text = ", ".join(config.MY_PORTFOLIO)
     
     prompt = f"""
     Act as an Expert Risk Manager. Analyze these messages:
@@ -117,8 +123,9 @@ def generate_exit_alerts(messages):
     Task:
     1. Check for NEGATIVE news/downgrades for my stocks.
     2. If found, issue an EXIT ALERT with reason.
-    3. Use this exact format:
+    3. MANDATORY: You MUST include the Stock Name and the Reason. If you cannot find a specific stock and reason, reply exactly: "NO_EXIT_ALERT".
     
+    Format:
     🚨 **Stock Name**
     - Reason: [Explanation]
     - Action: [Exit Immediately]
@@ -131,10 +138,15 @@ def generate_exit_alerts(messages):
             model="openai/gpt-oss-20b",
             temperature=0.3, max_tokens=800
         )
-        return chat_completion.choices[0].message.content
+        result = chat_completion.choices[0].message.content
+        
+        # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
+        if "NO_EXIT_ALERT" in result or "Stock Name" not in result:
+            return "NO_EXIT_ALERT"
+        return result
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-
+        
 async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
