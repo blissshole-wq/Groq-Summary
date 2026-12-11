@@ -168,10 +168,10 @@ async def main():
     messages = await fetch_recent_messages(hours=12)
     if messages:
         result = generate_entry_alerts(messages)
-        print(f"DEBUG ENTRY AI Response: {result}") # 👈 இங்கே அச்சிடுகிறோம்
+        print(f"DEBUG ENTRY AI Response: {result}") 
         
         # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_ENTRY_ALERT இல்லை என்றால் மட்டும் அனுப்பு
-        if result and result.strip() != "" and "NO_ENTRY_ALERT" not in result and "NOENTRYALERT" not in result:
+        if result and result.strip() != "" and "NO_ENTRY_ALERT" not in result:
             send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
             print("Entry Alert Sent!")
         else:
@@ -182,10 +182,10 @@ async def main():
     messages_exit = await fetch_recent_messages(hours=1)
     if messages_exit:
         result_exit = generate_exit_alerts(messages_exit)
-        print(f"DEBUG EXIT AI Response: {result_exit}") # 👈 இங்கே அச்சிடுகிறோம்
+        print(f"DEBUG EXIT AI Response: {result_exit}") 
         
         # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_EXIT_ALERT இல்லை என்றால் மட்டும் அனுப்பு
-        if result_exit and result_exit.strip() != "" and "NO_EXIT_ALERT" not in result_exit and "NOEXITALERT" not in result_exit:
+        if result_exit and result_exit.strip() != "" and "NO_EXIT_ALERT" not in result_exit:
             send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
             print("Exit Alert Sent!")
         else:
