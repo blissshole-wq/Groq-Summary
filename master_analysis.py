@@ -163,23 +163,29 @@ async def main():
     
     print("Running Master Analysis (Manual Mode)...")
     
-    # 1. Entry Alerts (எப்போதும் ரன் ஆகும்)
+    # 1. Entry Alerts
     print("Generating Entry Alerts...")
     messages = await fetch_recent_messages(hours=12)
     if messages:
         result = generate_entry_alerts(messages)
-        if "NO_ENTRY_ALERT" not in result:
+        # 👇 AI பதில் காலியாக இல்லை என்றால் மட்டும் அனுப்பு
+        if result and "NO_ENTRY_ALERT" not in result:
             send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
             print("Entry Alert Sent!")
+        else:
+            print("No entry alert generated (AI returned empty or NO_ENTRY_ALERT).")
     
-    # 2. Exit Alerts (எப்போதும் ரன் ஆகும்)
+    # 2. Exit Alerts
     print("Checking Exit Alerts...")
-    messages_exit = await fetch_recent_messages(hours=1) # 👈 புதிய மாறி (Variable)
+    messages_exit = await fetch_recent_messages(hours=1)
     if messages_exit:
         result_exit = generate_exit_alerts(messages_exit)
-        if "NO_EXIT_ALERT" not in result_exit:
+        # 👇 AI பதில் காலியாக இல்லை என்றால் மட்டும் அனுப்பு
+        if result_exit and "NO_EXIT_ALERT" not in result_exit:
             send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
             print("Exit Alert Sent!")
+        else:
+            print("No exit alert generated (AI returned empty or NO_EXIT_ALERT).")
 
 if __name__ == "__main__":
     import asyncio
