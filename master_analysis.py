@@ -1,0 +1,164 @@
+import os
+import pytz
+from datetime import datetime, timedelta
+import requests
+from groq import Groq
+from telethon import TelegramClient
+from telethon.sessions import StringSession
+import yfinance as yf
+import config  # 👈 புதிதாகச் சேர்க்கப்பட்டது
+
+# ரகசியங்கள்
+TOKEN = os.environ.get("BOT_TOKEN")
+CHAT_ID = os.environ.get("CHAT_ID")
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
+API_ID = int(os.environ.get("API_ID", 0))
+API_HASH = os.environ.get("API_HASH", "")
+STRING_SESSION = os.environ.get("STRING_SESSION", "")
+
+client = Groq(api_key=GROQ_API_KEY)
+tele_client = TelegramClient(StringSession(STRING_SESSION), API_ID, API_HASH)
+
+def send_telegram_message(message):
+    if len(message) > 4000:
+        messages = [message[i:i+4000] for i in range(0, len(message), 4000)]
+        for msg in messages:
+            url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+            payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
+            requests.post(url, json=payload)
+    else:
+        url = f"https://api.telegram.org/bot{TOKEN}/sendMessage"
+        payload = {"chat_id": CHAT_ID, "text": message, "parse_mode": "Markdown"}
+        requests.post(url, json=payload)
+
+def get_live_volume_data(symbol):
+    try:
+        ticker = yf.Ticker(f"{symbol}.NS")
+        hist = ticker.history(period="5d")
+        if hist.empty:
+            return None
+        latest_close = hist['Close'].iloc[-1]
+        latest_volume = hist['Volume'].iloc[-1]
+        avg_volume_5d = hist['Volume'].mean()
+        volume_spike = "HIGH" if latest_volume > (avg_volume_5d * 1.5) else "NORMAL"
+        return {
+            "price": round(latest_close, 2),
+            "volume": int(latest_volume),
+            "avg_volume": int(avg_volume_5d),
+            "spike": volume_spike
+        }
+    except Exception as e:
+        print(f"⚠️ Volume data error for {symbol}: {e}")
+        return None
+
+async def fetch_recent_messages(hours=12):
+    await tele_client.connect()
+    if not await tele_client.is_user_authorized():
+        print("❌ ERROR: STRING_SESSION செல்லாதது!")
+        return []
+
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
+    time_limit = now - timedelta(hours=hours) 
+    
+    all_messages = []
+    for channel in config.SOURCE_CHANNELS: # 👈 config-ல் இருந்து படிக்கிறோம்
+        try:
+            messages = await tele_client.get_messages(channel, limit=10) 
+            for msg in messages:
+                if msg.date.astimezone(ist) > time_limit and msg.text:
+                    all_messages.append(msg.text)
+        except Exception as e:
+            print(f"❌ {channel} படிக்க முடியவில்லை: {e}")
+            
+    await tele_client.disconnect()
+    return all_messages
+
+def generate_entry_alerts(messages):
+    combined_text = "\n---\n".join(messages)
+    prompt = f"""
+    Act as a Smart Money Tracker (Institutional Investor). Analyze these messages:
+    {combined_text}
+    
+    Task:
+    1. Identify which sector is OVERHEATED (profit-taking risk).
+    2. Identify which sector is UNDERVALUED (where money might rotate).
+    3. Pick 1 BEST stock to buy today based on this rotation.
+    4. Use this exact format:
+    
+    🎯 **Stock Name** (Sector)
+    - Entry: [Price]
+    - Target: [Price]
+    - Stop Loss: [Price]
+    - Money Flow Reason: [Explain rotation in Tamil]
+    
+    If no clear rotation, reply exactly: "NO_ENTRY_ALERT".
+    """
+    try:
+        chat_completion = client.chat.completions.create(
+            messages=[{"role": "user", "content": prompt}],
+            model="openai/gpt-oss-20b",
+            temperature=0.4, max_tokens=800
+        )
+        return chat_completion.choices[0].message.content
+    except Exception as e:
+        return f"⚠️ AI எரர்: {e}"
+
+def generate_exit_alerts(messages):
+    combined_text = "\n---\n".join(messages)
+    portfolio_text = ", ".join(config.MY_PORTFOLIO) # 👈 config-ல் இருந்து படிக்கிறோம்
+    
+    prompt = f"""
+    Act as an Expert Risk Manager. Analyze these messages:
+    {combined_text}
+    
+    My portfolio stocks: {portfolio_text}
+    
+    Task:
+    1. Check for NEGATIVE news/downgrades for my stocks.
+    2. If found, issue an EXIT ALERT with reason.
+    3. Use this exact format:
+    
+    🚨 **Stock Name**
+    - Reason: [Explanation]
+    - Action: [Exit Immediately]
+    
+    If no negative news, reply exactly: "NO_EXIT_ALERT".
+    """
+    try:
+        chat_completion = client.chat.completions.create(
+            messages=[{"role": "user", "content": prompt}],
+            model="openai/gpt-oss-20b",
+            temperature=0.3, max_tokens=800
+        )
+        return chat_completion.choices[0].message.content
+    except Exception as e:
+        return f"⚠️ AI எரர்: {e}"
+
+async def main():
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
+    
+    # 1. Pre-Market (8:30 - 9:15) -> Entry Alerts
+    if (now.hour == 8 and now.minute >= 30) or (now.hour == 9 and now.minute < 15):
+        print("Generating Master Entry Alerts...")
+        messages = await fetch_recent_messages(hours=12)
+        if messages:
+            result = generate_entry_alerts(messages)
+            if "NO_ENTRY_ALERT" not in result:
+                send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
+                print("Entry Alert Sent!")
+    
+    # 2. Market Hours (9:15 - 3:30) -> Exit Alerts
+    elif (now.hour >= 9 and now.hour < 15) or (now.hour == 15 and now.minute <= 30):
+        print("Checking Master Exit Alerts...")
+        messages = await fetch_recent_messages(hours=1)
+        if messages:
+            result = generate_exit_alerts(messages)
+            if "NO_EXIT_ALERT" not in result:
+                send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result}")
+                print("Exit Alert Sent!")
+
+if __name__ == "__main__":
+    import asyncio
+    asyncio.run(main())
