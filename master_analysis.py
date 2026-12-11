@@ -156,7 +156,8 @@ def generate_exit_alerts(messages):
         return result
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-        async def main():
+        
+async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
     
