@@ -151,25 +151,25 @@ async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
     
-    # 1. Pre-Market (8:30 - 9:15) -> Entry Alerts
-    if (now.hour == 8 and now.minute >= 30) or (now.hour == 9 and now.minute < 15):
-        print("Generating Master Entry Alerts...")
-        messages = await fetch_recent_messages(hours=12)
-        if messages:
-            result = generate_entry_alerts(messages)
-            if "NO_ENTRY_ALERT" not in result:
-                send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
-                print("Entry Alert Sent!")
+    print("Running Master Analysis (Manual Mode)...")
     
-    # 2. Market Hours (9:15 - 3:30) -> Exit Alerts
-    elif (now.hour >= 9 and now.hour < 15) or (now.hour == 15 and now.minute <= 30):
-        print("Checking Master Exit Alerts...")
-        messages = await fetch_recent_messages(hours=1)
-        if messages:
-            result = generate_exit_alerts(messages)
-            if "NO_EXIT_ALERT" not in result:
-                send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result}")
-                print("Exit Alert Sent!")
+    # 1. Entry Alerts (எப்போதும் ரன் ஆகும்)
+    print("Generating Entry Alerts...")
+    messages = await fetch_recent_messages(hours=12)
+    if messages:
+        result = generate_entry_alerts(messages)
+        if "NO_ENTRY_ALERT" not in result:
+            send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result}")
+            print("Entry Alert Sent!")
+    
+    # 2. Exit Alerts (எப்போதும் ரன் ஆகும்)
+    print("Checking Exit Alerts...")
+    messages_exit = await fetch_recent_messages(hours=1) # 👈 புதிய மாறி (Variable)
+    if messages_exit:
+        result_exit = generate_exit_alerts(messages_exit)
+        if "NO_EXIT_ALERT" not in result_exit:
+            send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
+            print("Exit Alert Sent!")
 
 if __name__ == "__main__":
     import asyncio
