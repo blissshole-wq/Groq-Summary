@@ -35,3 +35,4 @@ jobs:
           -d chat_id=$CHAT_ID \
           -d text="❌ **ERROR ALERT!**\n\nWorkflow: AI Market Summary\nCheck GitHub Actions for details." \
           -d parse_mode=Markdown
+          
