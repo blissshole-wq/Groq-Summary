@@ -26,3 +26,13 @@ jobs:
         run: |
           python add_to_calendar.py
           python calendar_events.py
+      - name: Send Failure Alert
+        if: failure() # 👈 ஏதேனும் எரர் வந்தால் மட்டும் இது ரன் ஆகும்
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
+        run: |
+          curl -s -X POST https://api.telegram.org/bot$BOT_TOKEN/sendMessage \
+          -d chat_id=$CHAT_ID \
+          -d text="❌ **ERROR ALERT!**\n\nWorkflow: AI Market Summary\nCheck GitHub Actions for details." \
+          -d parse_mode=Markdown
