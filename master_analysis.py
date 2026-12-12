@@ -64,19 +64,21 @@ async def fetch_recent_messages(hours=12):
     all_messages = []
     for channel in config.SOURCE_CHANNELS:
         try:
-            messages = await tele_client.get_messages(channel, limit=5) # 👈 10-ல் இருந்து 5 ஆகக் குறைத்துள்ளோம்
+            # 👇 limit=3 ஆகக் குறைத்துள்ளோம் (முன்பு 5)
+            messages = await tele_client.get_messages(channel, limit=3) 
             for msg in messages:
                 if msg.date.astimezone(ist) > time_limit and msg.text:
-                    short_text = msg.text[:200] # 👈 ஒரு மெசேஜின் அளவை 200 எழுத்துக்களாகக் குறைத்துள்ளோம்
+                    # 👇 ஒரு மெசேஜின் அளவை 100 எழுத்துக்களாகக் குறைத்துள்ளோம்
+                    short_text = msg.text[:100] 
                     all_messages.append(short_text)
         except Exception as e:
             print(f"❌ {channel} படிக்க முடியவில்லை: {e}")
             
     await tele_client.disconnect()
     
-    # 👇 மொத்த டெக்ஸ்ட்டும் 4000 எழுத்துக்களுக்கு மேல் போகாமல் வெட்டுகிறோம்
+    # 👇 மொத்த டெக்ஸ்ட்டும் 2500 எழுத்துக்களுக்கு மேல் போகாமல் வெட்டுகிறோம்
     final_text = "\n---\n".join(all_messages)
-    return final_text[:4000]
+    return final_text[:2500]
 
 def generate_entry_alerts(messages):
     combined_text = "\n---\n".join(messages)
