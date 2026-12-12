@@ -187,7 +187,7 @@ async def main():
     print("Checking Exit Alerts...")
     messages_exit = await fetch_recent_messages(hours=1)
     if messages_exit:
-        result_exit = generate_exit_alerts(messages_exit)
+        result_exit = generate_exit_alerts(messages_exit) # 👈 இங்கே generate_exit_alerts தான் இருக்க வேண்டும்
         print(f"DEBUG EXIT AI Response: {result_exit}") 
         
         # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_EXIT_ALERT இல்லை என்றால் மட்டும் அனுப்பு
