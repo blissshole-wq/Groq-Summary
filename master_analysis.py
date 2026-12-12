@@ -108,11 +108,7 @@ def generate_entry_alerts(messages):
             temperature=0.4, max_tokens=800
         )
         result = chat_completion.choices[0].message.content
-        # 👇 இதை இங்கே சேர்க்கவும்
-        print(f"DEBUG ENTRY AI Response: {result}")
-        
-        if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
-            return "NO_ENTRY_ALERT"
+        print(f"DEBUG ENTRY AI Response: {result}") # 👈 சரியானது
         
         # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
         if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
@@ -150,19 +146,15 @@ def generate_exit_alerts(messages):
             temperature=0.3, max_tokens=800
         )
         result = chat_completion.choices[0].message.content
-
-        # 👇 இதை இங்கே சேர்க்கவும்
-        print(f"DEBUG ENTRY AI Response: {result}")
+        print(f"DEBUG EXIT AI Response: {result}") # 👈 இங்கே 'EXIT' என்று மாற்றப்பட்டுள்ளது
         
-        if "NO_ENTRY_ALERT" in result or "Stock Name" not in result:
-            return "NO_ENTRY_ALERT"
         # AI சரியான தகவல் கொடுக்கவில்லை என்றால், அலர்ட் அனுப்ப வேண்டாம்
         if "NO_EXIT_ALERT" in result or "Stock Name" not in result:
             return "NO_EXIT_ALERT"
         return result
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
-        
+
 async def main():
     ist = pytz.timezone('Asia/Kolkata')
     now = datetime.now(ist)
@@ -172,30 +164,35 @@ async def main():
     # 1. Entry Alerts
     print("Generating Entry Alerts...")
     messages_entry = await fetch_recent_messages(hours=12)
+    
+    entry_success = False
+    
     if messages_entry:
-        result_entry = generate_entry_alerts(messages_entry)
-        print(f"DEBUG ENTRY AI Response: {result_entry}") 
+        result_entry = generate_entry_alerts(messages_entry) 
+        print(f"DEBUG MAIN - Entry Result: {result_entry}") 
         
-        # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_ENTRY_ALERT இல்லை என்றால் மட்டும் அனுப்பு
         if result_entry and result_entry.strip() != "" and "NO_ENTRY_ALERT" not in result_entry:
             send_telegram_message(f"🌅 **இன்ட்ராடே ஸ்மார்ட் என்ட்ரி அலர்ட்**\n\n{result_entry}")
             print("Entry Alert Sent!")
+            entry_success = True
         else:
             print("No valid entry alert generated.")
     
     # 2. Exit Alerts
-    print("Checking Exit Alerts...")
-    messages_exit = await fetch_recent_messages(hours=1)
-    if messages_exit:
-        result_exit = generate_exit_alerts(messages_exit) # 👈 இங்கே generate_exit_alerts தான் இருக்க வேண்டும்
-        print(f"DEBUG EXIT AI Response: {result_exit}") 
-        
-        # 👇 AI பதில் காலியாக இல்லை என்றால், மற்றும் NO_EXIT_ALERT இல்லை என்றால் மட்டும் அனுப்பு
-        if result_exit and result_exit.strip() != "" and "NO_EXIT_ALERT" not in result_exit:
-            send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
-            print("Exit Alert Sent!")
-        else:
-            print("No valid exit alert generated.")
+    if entry_success:
+        print("Checking Exit Alerts...")
+        messages_exit = await fetch_recent_messages(hours=1)
+        if messages_exit:
+            result_exit = generate_exit_alerts(messages_exit) 
+            print(f"DEBUG MAIN - Exit Result: {result_exit}") 
+            
+            if result_exit and result_exit.strip() != "" and "NO_EXIT_ALERT" not in result_exit and "NO_ENTRY_ALERT" not in result_exit:
+                send_telegram_message(f"🚨 **இன்ட்ராடே எக்ஸிட் அலர்ட்**\n\n{result_exit}")
+                print("Exit Alert Sent!")
+            else:
+                print("No valid exit alert generated.")
+    else:
+        print("Skipping Exit Alerts because there was no Entry Alert.")
 
 if __name__ == "__main__":
     import asyncio
