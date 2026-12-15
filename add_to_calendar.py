@@ -45,7 +45,6 @@ def fetch_world_events():
         bq = Biquote()
         # இந்தியா (IN), அமெரிக்கா (US), ஐரோப்பா (EU) ஆகிய நாடுகளின் முக்கிய நிகழ்வுகள்
         events = bq.calendar(importance="high", countries="US,EU,IN")
-        
         world_events = []
         for e in events:
             world_events.append({
