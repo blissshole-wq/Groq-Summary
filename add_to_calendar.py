@@ -12,7 +12,7 @@ SCOPES = ["https://www.googleapis.com/auth/calendar"]
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 # --- Auto-Fetch Filters ---
-FF_URLS = [
+FF_URL = [
     "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
     
 ]
@@ -46,7 +46,7 @@ def get_calendar_service():
 def fetch_world_events():
     """Fetch and filter High-impact USD/EUR/INR events from ForexFactory JSON."""
     events = []
-    for url in FF_URLS:
+    for url in FF_URL:
         try:
             resp = requests.get(url, timeout=20)
             resp.raise_for_status()
