@@ -7,15 +7,12 @@ import requests
 from google.auth.transport.requests import Request
 from google_auth_oauthlib.flow import InstalledAppFlow
 from googleapiclient.discovery import build
+from biquote import Biquote
 
 SCOPES = ["https://www.googleapis.com/auth/calendar"]
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
-# --- Auto-Fetch Filters ---
-FF_URL = [
-    "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-    
-]
+ 
 FF_COUNTRIES = {"USD", "EUR", "INR"}
 FF_IMPACTS = {"High"}
 NSE_KEYWORDS = ["BOARD MEETING", "DIVIDEND", "BONUS", "SPLIT", "RESULT", "AGM"]
@@ -44,40 +41,23 @@ def get_calendar_service():
 
 
 def fetch_world_events():
-    """Fetch and filter High-impact USD/EUR/INR events from ForexFactory JSON."""
-    events = []
-    for url in FF_URL:
-        try:
-            resp = requests.get(url, timeout=20)
-            resp.raise_for_status()
-            data = resp.json()
-        except Exception as e:
-            print(f"⚠️ Failed fetching {url}: {e}")
-            continue
-
-        for item in data:
-            country = (item.get("country") or "").strip().upper()
-            impact = (item.get("impact") or "").strip()
-            title = (item.get("title") or "").strip()
-            raw_date = item.get("date")
-
-            if country not in FF_COUNTRIES or impact not in FF_IMPACTS or not title or not raw_date:
-                continue
-
-            dt_ist = datetime.datetime.fromisoformat(raw_date).astimezone(IST)
-            forecast = item.get("forecast") or "N/A"
-            previous = item.get("previous") or "N/A"
-
-            events.append({
-                "title": f"[{country}] {title}",
-                "impact": impact,
-                "description": f"Source: ForexFactory | Forecast: {forecast} | Previous: {previous}",
-                "date": dt_ist.strftime("%Y-%m-%d"),
-                "start_iso": dt_ist.isoformat(),
-                "end_iso": (dt_ist + datetime.timedelta(minutes=30)).isoformat(),
+    try:
+        bq = Biquote()
+        # இந்தியா (IN), அமெரிக்கா (US), ஐரோப்பா (EU) ஆகிய நாடுகளின் முக்கிய நிகழ்வுகள்
+        events = bq.calendar(importance="high", countries="US,EU,IN")
+        
+        world_events = []
+        for e in events:
+            world_events.append({
+                "title": e.get("name", "Economic Event"),
+                "date": e.get("time", "")[:10],  # YYYY-MM-DD
+                "impact": "High",
+                "description": f"Country: {e.get('countryCode')} | Forecast: {e.get('forecast')} | Previous: {e.get('previous')}"
             })
-    return events
-
+        return world_events
+    except Exception as e:
+        print(f"⚠️ Biquote fetch error: {e}")
+        return []
 
 def parse_nse_date(date_text: str):
     if not date_text:
