@@ -12,7 +12,7 @@ SCOPES = ["https://www.googleapis.com/auth/calendar"]
 IST = datetime.timezone(datetime.timedelta(hours=5, minutes=30))
 
 # --- Auto-Fetch Filters ---
-FF_URL = [
+FF_URLS = [
     "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
     
 ]
