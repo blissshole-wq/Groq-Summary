@@ -1,4 +1,4 @@
-name: Smart Money & Exit Analysis
+name: News Summary Alert
 
 on:
   workflow_dispatch:
@@ -7,7 +7,7 @@ permissions:
   contents: read
 
 jobs:
-  run-analysis:
+  run-news-summary:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -24,12 +24,10 @@ jobs:
           python -m pip install --upgrade pip
           pip install -r requirements.txt
 
-      - name: Run Analysis Script
+      - name: Run News Summary Script
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHAT_ID: ${{ secrets.CHAT_ID }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
-          API_ID: ${{ secrets.API_ID }}
-          API_HASH: ${{ secrets.API_HASH }}
-          STRING_SESSION: ${{ secrets.STRING_SESSION }}
-        run: python analysis_bot.py
+          NEWS_DB_PATH: ${{ secrets.NEWS_DB_PATH }}
+        run: python summary.py
