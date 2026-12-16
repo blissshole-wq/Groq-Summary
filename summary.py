@@ -52,6 +52,21 @@ def send_telegram_alert(message):
             print("Telegram Error:", exc)
 
 
+def setup_db():
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
+    with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS news
+                        (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                         headline TEXT NOT NULL,
+                         source TEXT,
+                         time_added TIMESTAMP NOT NULL)"""
+        )
+        conn.commit()
+
+
 def get_recent_news():
     setup_db()
     time_limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
@@ -59,14 +74,21 @@ def get_recent_news():
     )
 
     with sqlite3.connect(DB_PATH) as conn:
+        conn.execute(
+            """CREATE TABLE IF NOT EXISTS news
+                        (id INTEGER PRIMARY KEY AUTOINCREMENT,
+                         headline TEXT NOT NULL,
+                         source TEXT,
+                         time_added TIMESTAMP NOT NULL)"""
+        )
         rows = conn.execute(
             "SELECT headline, source FROM news WHERE time_added >= ? ORDER BY time_added DESC",
             (time_limit.isoformat(" "),),
         ).fetchall()
 
-    # 8,000 TPM வரம்பிற்குள் இருக்க சமீபத்திய 40 செய்திகளை மட்டும் சுருக்கமாக எடுக்கிறோம்
     lines = [f"- {row[0]} (Source: {row[1] or 'Unknown'})" for row in rows[:40]]
     return "\n".join(lines)[:5000]
+
 
 
 def summarize_with_ai(news_text):
