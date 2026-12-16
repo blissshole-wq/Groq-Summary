@@ -11,4 +11,4 @@ pandas_ta_classic
 icalendar
 biquote
 beautifulsoup4
-html
+
