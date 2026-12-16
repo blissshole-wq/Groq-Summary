@@ -100,8 +100,30 @@ def save_seen_state(filepath: str, today_str: str, symbols: set) -> None:
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
+MAX_TELEGRAM_CHARS = 3800
+
+def split_telegram_message(lines: list[str], max_chars: int = MAX_TELEGRAM_CHARS) -> list[str]:
+    """நீளமான alert வரிகளை Telegram 4096-char வரம்புக்குள் பல messages-ஆகப் பிரிக்கும்."""
+    chunks = []
+    current = []
+    current_len = 0
+
+    for line in lines:
+        add_len = len(line) + (1 if current else 0)
+        if current and (current_len + add_len > max_chars):
+            chunks.append("\n".join(current))
+            current = [line]
+            current_len = len(line)
+        else:
+            current.append(line)
+            current_len += add_len
+
+    if current:
+        chunks.append("\n".join(current))
+
+    return chunks
 def send_telegram_message(bot_token: str, chat_id: str, text: str) -> None:
-    """Telegram Bot API மூலம் செய்தி அனுப்பும் (400 வந்தால் காரணத்தையும் காட்டும்)."""
+    """Telegram Bot API மூலம் ஒற்றைச் செய்தி அனுப்பும்."""
     bot_token = (bot_token or "").strip()
     chat_id = (chat_id or "").strip()
     if not bot_token or not chat_id:
@@ -144,7 +166,12 @@ def main() -> None:
         lines.append(f"• <b>{symbol}</b> — ₹{price} ({pct}%) | Vol: {vol}")
 
     message = "\n".join(lines)
-    send_telegram_message(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, message)
+        chunks = split_telegram_message(lines)
+    for idx, chunk in enumerate(chunks, start=1):
+        header_prefix = f"<b>({idx}/{len(chunks)})</b>\n" if len(chunks) > 1 else ""
+        send_telegram_message(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, header_prefix + chunk)
+        if len(chunks) > 1:
+            time.sleep(0.5)
 
     updated_seen = seen_set.union(set(new_rows["nsecode"].dropna()))
     save_seen_state(SEEN_FILE, today_str, updated_seen)
