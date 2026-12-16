@@ -3,10 +3,10 @@ import os
 import time
 from datetime import datetime
 from zoneinfo import ZoneInfo
-
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
+import html
 
 CHARTINK_URL = "https://chartink.com/screener/"
 PROCESS_URL = "https://chartink.com/screener/process"
@@ -100,9 +100,10 @@ def save_seen_state(filepath: str, today_str: str, symbols: set) -> None:
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
 
-
 def send_telegram_message(bot_token: str, chat_id: str, text: str) -> None:
-    """Telegram Bot API மூலம் செய்தி அனுப்பும்."""
+    """Telegram Bot API மூலம் செய்தி அனுப்பும் (400 வந்தால் காரணத்தையும் காட்டும்)."""
+    bot_token = (bot_token or "").strip()
+    chat_id = (chat_id or "").strip()
     if not bot_token or not chat_id:
         raise ValueError("TELEGRAM_BOT_TOKEN மற்றும் TELEGRAM_CHAT_ID அமைக்கப்படவில்லை.")
 
@@ -114,7 +115,8 @@ def send_telegram_message(bot_token: str, chat_id: str, text: str) -> None:
         "disable_web_page_preview": True,
     }
     resp = requests.post(url, json=payload, timeout=15)
-    resp.raise_for_status()
+    if not resp.ok:
+        raise RuntimeError(f"Telegram API Error {resp.status_code}: {resp.text}")
 
 
 def main() -> None:
@@ -133,12 +135,12 @@ def main() -> None:
         print(f"[{today_str}] புதிய stocks எதுவும் வரவில்லை.")
         return
 
-    lines = [f"<b>📌 Long-Term Scanner Alerts ({today_str})</b>\n"]
+    lines = [f"<b>📌 Long-Term Scanner Alerts ({html.escape(today_str)})</b>\n"]
     for _, row in new_rows.iterrows():
-        symbol = row.get("nsecode", "N/A")
-        price = row.get("close", "N/A")
-        pct = row.get("per_chg", "N/A")
-        vol = row.get("volume", "N/A")
+        symbol = html.escape(str(row.get("nsecode", "N/A")))
+        price = html.escape(str(row.get("close", "N/A")))
+        pct = html.escape(str(row.get("per_chg", "N/A")))
+        vol = html.escape(str(row.get("volume", "N/A")))
         lines.append(f"• <b>{symbol}</b> — ₹{price} ({pct}%) | Vol: {vol}")
 
     message = "\n".join(lines)
