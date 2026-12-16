@@ -1,9 +1,14 @@
+import asyncio
 import datetime
 import os
 import sqlite3
 import time
 from groq import APIError, Groq, RateLimitError
+import pytz
 import requests
+from telethon import TelegramClient
+from telethon.sessions import StringSession
+import config
 
 DB_PATH = os.environ.get("NEWS_DB_PATH", "news_database.db")
 
@@ -16,6 +21,9 @@ GROQ_MODELS = [
 
 
 def setup_db():
+    db_dir = os.path.dirname(DB_PATH)
+    if db_dir:
+        os.makedirs(db_dir, exist_ok=True)
     with sqlite3.connect(DB_PATH) as conn:
         conn.execute(
             """CREATE TABLE IF NOT EXISTS news
@@ -24,6 +32,7 @@ def setup_db():
                          source TEXT,
                          time_added TIMESTAMP NOT NULL)"""
         )
+        conn.commit()
 
 
 def send_telegram_alert(message):
@@ -52,19 +61,69 @@ def send_telegram_alert(message):
             print("Telegram Error:", exc)
 
 
-def setup_db():
-    db_dir = os.path.dirname(DB_PATH)
-    if db_dir:
-        os.makedirs(db_dir, exist_ok=True)
+async def fetch_and_store_channel_news(hours=12):
+    setup_db()
+    api_id = int(os.environ.get("API_ID", 0))
+    api_hash = os.environ.get("API_HASH", "")
+    string_session = os.environ.get("STRING_SESSION", "")
+    channels = getattr(config, "SOURCE_CHANNELS", [])
+
+    if not api_id or not api_hash or not string_session:
+        print("⚠️ Telethon secrets (API_ID, API_HASH, STRING_SESSION) இல்லை.")
+        return
+
+    if not channels:
+        print("⚠️ config.py-இல் SOURCE_CHANNELS காலியாக உள்ளது.")
+        return
+
+    client = TelegramClient(StringSession(string_session), api_id, api_hash)
+    await client.connect()
+
+    if not await client.is_user_authorized():
+        print("❌ ERROR: STRING_SESSION செல்லாதது!")
+        await client.disconnect()
+        return
+
+    ist = pytz.timezone("Asia/Kolkata")
+    now_ist = datetime.datetime.now(ist)
+    time_limit_ist = now_ist - datetime.timedelta(hours=hours)
+    now_utc_str = datetime.datetime.now(datetime.timezone.utc).isoformat(" ")
+
+    inserted_count = 0
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS news
-                        (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                         headline TEXT NOT NULL,
-                         source TEXT,
-                         time_added TIMESTAMP NOT NULL)"""
-        )
+        existing_headlines = {
+            row[0]
+            for row in conn.execute(
+                "SELECT headline FROM news WHERE time_added >= ?",
+                (
+                    (
+                        datetime.datetime.now(datetime.timezone.utc)
+                        - datetime.timedelta(hours=24)
+                    ).isoformat(" "),
+                ),
+            ).fetchall()
+        }
+
+        for channel in channels:
+            try:
+                messages = await client.get_messages(channel, limit=5)
+                for msg in messages:
+                    if msg.date and msg.date.astimezone(ist) >= time_limit_ist and msg.text:
+                        clean_text = " ".join(msg.text.strip().split())[:220]
+                        if clean_text and clean_text not in existing_headlines:
+                            conn.execute(
+                                "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
+                                (clean_text, str(channel), now_utc_str),
+                            )
+                            existing_headlines.add(clean_text)
+                            inserted_count += 1
+            except Exception as exc:
+                print(f"❌ {channel} படிக்க முடியவில்லை: {exc}")
+
         conn.commit()
+
+    await client.disconnect()
+    print(f"Saved {inserted_count} new channel headlines to {DB_PATH}.")
 
 
 def get_recent_news():
@@ -74,13 +133,6 @@ def get_recent_news():
     )
 
     with sqlite3.connect(DB_PATH) as conn:
-        conn.execute(
-            """CREATE TABLE IF NOT EXISTS news
-                        (id INTEGER PRIMARY KEY AUTOINCREMENT,
-                         headline TEXT NOT NULL,
-                         source TEXT,
-                         time_added TIMESTAMP NOT NULL)"""
-        )
         rows = conn.execute(
             "SELECT headline, source FROM news WHERE time_added >= ? ORDER BY time_added DESC",
             (time_limit.isoformat(" "),),
@@ -88,7 +140,6 @@ def get_recent_news():
 
     lines = [f"- {row[0]} (Source: {row[1] or 'Unknown'})" for row in rows[:40]]
     return "\n".join(lines)[:5000]
-
 
 
 def summarize_with_ai(news_text):
@@ -153,6 +204,9 @@ def summarize_with_ai(news_text):
 
 
 def run_summary():
+    print("Fetching news from SOURCE_CHANNELS...")
+    asyncio.run(fetch_and_store_channel_news(hours=12))
+
     print("Fetching news from Database...")
     news_text = get_recent_news()
 
@@ -163,7 +217,11 @@ def run_summary():
     print("AI is Summarizing...")
     summary = summarize_with_ai(news_text)
 
-    if summary and not summary.startswith("❌ AI Error") and "புதிய செய்திகள் எதுவும் இல்லை" not in summary:
+    if (
+        summary
+        and not summary.startswith("❌ AI Error")
+        and "புதிய செய்திகள் எதுவும் இல்லை" not in summary
+    ):
         send_telegram_alert(f"📰 *செய்தி சுருக்கம் (NEWS SUMMARY)*\n\n{summary}")
         print("Summary Sent to Telegram!")
     else:
