@@ -226,6 +226,19 @@ def run_single_strategy(
 
     seen_map[strat_name] = seen_set.union(set(new_rows["nsecode"].dropna()))
     print(f"[{strat_name}] {len(new_rows)} புதிய alerts அனுப்பப்பட்டன.")
+def format_direct_alert(strategy_name, stocks):
+    lines = [f"🚨 *{strategy_name}* ({len(stocks)} stocks)\n"]
+    for s in stocks[:20]:
+        symbol = s.get("nsecode", "N/A")
+        close = s.get("close", 0)
+        chg = s.get("per_chg", 0)
+        vol = s.get("volume", 0)
+        lines.append(f"• `{symbol}` | ₹{close} ({chg:+.2f}%) | Vol: {vol:,}")
+
+    if len(stocks) > 20:
+        lines.append(f"\n_...மேலும் {len(stocks) - 20} stocks_")
+
+        return "\n".join(lines)
 
 
 def main() -> None:
