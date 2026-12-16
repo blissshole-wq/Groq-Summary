@@ -61,8 +61,23 @@ def send_telegram_alert(message):
             print("Telegram Error:", exc)
 
 
-async def fetch_and_store_channel_news(hours=12):
-    setup_db()
+def save_headlines_to_db(items, existing_headlines, now_utc_str):
+    inserted_count = 0
+    with sqlite3.connect(DB_PATH) as conn:
+        for headline, source in items:
+            clean_text = " ".join((headline or "").strip().split())[:220]
+            if clean_text and clean_text not in existing_headlines:
+                conn.execute(
+                    "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
+                    (clean_text, str(source or "Unknown"), now_utc_str),
+                )
+                existing_headlines.add(clean_text)
+                inserted_count += 1
+        conn.commit()
+    return inserted_count
+
+
+async def fetch_channel_items(hours=12):
     api_id = int(os.environ.get("API_ID", 0))
     api_hash = os.environ.get("API_HASH", "")
     string_session = os.environ.get("STRING_SESSION", "")
@@ -70,11 +85,11 @@ async def fetch_and_store_channel_news(hours=12):
 
     if not api_id or not api_hash or not string_session:
         print("⚠️ Telethon secrets (API_ID, API_HASH, STRING_SESSION) இல்லை.")
-        return
+        return []
 
     if not channels:
         print("⚠️ config.py-இல் SOURCE_CHANNELS காலியாக உள்ளது.")
-        return
+        return []
 
     client = TelegramClient(StringSession(string_session), api_id, api_hash)
     await client.connect()
@@ -82,48 +97,77 @@ async def fetch_and_store_channel_news(hours=12):
     if not await client.is_user_authorized():
         print("❌ ERROR: STRING_SESSION செல்லாதது!")
         await client.disconnect()
-        return
+        return []
 
     ist = pytz.timezone("Asia/Kolkata")
-    now_ist = datetime.datetime.now(ist)
-    time_limit_ist = now_ist - datetime.timedelta(hours=hours)
-    now_utc_str = datetime.datetime.now(datetime.timezone.utc).isoformat(" ")
+    time_limit_ist = datetime.datetime.now(ist) - datetime.timedelta(hours=hours)
 
-    inserted_count = 0
+    collected = []
+    for channel in channels:
+        try:
+            messages = await client.get_messages(channel, limit=5)
+            for msg in messages:
+                if msg.date and msg.date.astimezone(ist) >= time_limit_ist and msg.text:
+                    collected.append((msg.text, channel))
+        except Exception as exc:
+            print(f"❌ {channel} படிக்க முடியவில்லை: {exc}")
+
+    await client.disconnect()
+    return collected
+
+
+def fetch_newsapi_items():
+    news_api_key = os.environ.get("NEWS_API_KEY")
+    if not news_api_key:
+        print("⚠️ NEWS_API_KEY இல்லை, NewsAPI தவிர்க்கப்படுகிறது.")
+        return []
+
+    try:
+        query = "Indian stock market OR Nifty OR Sensex OR RBI OR SEBI"
+        url = (
+            "https://newsapi.org/v2/everything"
+            f"?q={requests.utils.quote(query)}"
+            f"&apiKey={news_api_key}&language=en&pageSize=10&sortBy=publishedAt"
+        )
+        response = requests.get(url, timeout=20).json()
+        if response.get("status") != "ok":
+            print(f"⚠️ NewsAPI response: {response.get('message', 'Unknown error')}")
+            return []
+
+        collected = []
+        for art in response.get("articles", []):
+            title = art.get("title") or ""
+            src_name = (art.get("source") or {}).get("name") or "NewsAPI"
+            if title and "[Removed]" not in title:
+                collected.append((title, f"NewsAPI/{src_name}"))
+        return collected
+    except Exception as exc:
+        print(f"⚠️ NewsAPI error: {exc}")
+        return []
+
+
+def collect_all_news(hours=12):
+    setup_db()
+    now_utc = datetime.datetime.now(datetime.timezone.utc)
+    now_utc_str = now_utc.isoformat(" ")
+
     with sqlite3.connect(DB_PATH) as conn:
         existing_headlines = {
             row[0]
             for row in conn.execute(
                 "SELECT headline FROM news WHERE time_added >= ?",
-                (
-                    (
-                        datetime.datetime.now(datetime.timezone.utc)
-                        - datetime.timedelta(hours=24)
-                    ).isoformat(" "),
-                ),
+                ((now_utc - datetime.timedelta(hours=24)).isoformat(" "),),
             ).fetchall()
         }
 
-        for channel in channels:
-            try:
-                messages = await client.get_messages(channel, limit=5)
-                for msg in messages:
-                    if msg.date and msg.date.astimezone(ist) >= time_limit_ist and msg.text:
-                        clean_text = " ".join(msg.text.strip().split())[:220]
-                        if clean_text and clean_text not in existing_headlines:
-                            conn.execute(
-                                "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
-                                (clean_text, str(channel), now_utc_str),
-                            )
-                            existing_headlines.add(clean_text)
-                            inserted_count += 1
-            except Exception as exc:
-                print(f"❌ {channel} படிக்க முடியவில்லை: {exc}")
+    channel_items = asyncio.run(fetch_channel_items(hours=hours))
+    api_items = fetch_newsapi_items()
 
-        conn.commit()
-
-    await client.disconnect()
-    print(f"Saved {inserted_count} new channel headlines to {DB_PATH}.")
+    added_channels = save_headlines_to_db(channel_items, existing_headlines, now_utc_str)
+    added_api = save_headlines_to_db(api_items, existing_headlines, now_utc_str)
+    print(
+        f"Saved new headlines -> Channels: {added_channels}, NewsAPI: {added_api}."
+    )
 
 
 def get_recent_news():
@@ -204,8 +248,8 @@ def summarize_with_ai(news_text):
 
 
 def run_summary():
-    print("Fetching news from SOURCE_CHANNELS...")
-    asyncio.run(fetch_and_store_channel_news(hours=12))
+    print("Fetching news from SOURCE_CHANNELS and NewsAPI...")
+    collect_all_news(hours=12)
 
     print("Fetching news from Database...")
     news_text = get_recent_news()
