@@ -1,0 +1,38 @@
+name: Chartink Multi Strategy Alert
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: chartink-multi-strategy-alert
+  cancel-in-progress: false
+
+jobs:
+  run-chartink-strategies:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 pandas
+
+      - name: Restore seen stocks cache
+        uses: actions/cache@v4
+        id: cache-seen
+        with:
+          path: seen_stocks.json
+          key: chartink-multi-seen-v1-${{ github.run_id }}
+          restore-keys: |
+            chartink-multi-seen-v1-
+
+      - name: Run All Chartink Strategies
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python chartink_multi_bot.py
