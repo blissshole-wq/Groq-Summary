@@ -54,6 +54,7 @@ STRATEGIES = {
     },
 }
 
+FORCE_INTRADAY_TEST = os.getenv("FORCE_INTRADAY_TEST", "false").lower() == "true"
 
 def get_ist_now() -> datetime:
     """தற்போதைய இந்திய நேரத்தை (IST) தரும்."""
@@ -207,7 +208,7 @@ def run_single_strategy(
         return
 
     # சந்தை நேரத்திற்கு வெளியே Intraday strategies ஓடுவதைத் தவிர்க்கும்
-    if mode == "intraday" and not is_market_open_ist(now_ist):
+    if mode == "intraday" and not FORCE_INTRADAY_TEST and not is_market_open_ist(now_ist):
         print(f"[{strat_name}] Intraday strategy — சந்தை நேரத்திற்கு வெளியே இருப்பதால் skip.")
         return
 
