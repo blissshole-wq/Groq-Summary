@@ -166,7 +166,7 @@ def main() -> None:
         lines.append(f"• <b>{symbol}</b> — ₹{price} ({pct}%) | Vol: {vol}")
 
     message = "\n".join(lines)
-        chunks = split_telegram_message(lines)
+    chunks = split_telegram_message(lines)
     for idx, chunk in enumerate(chunks, start=1):
         header_prefix = f"<b>({idx}/{len(chunks)})</b>\n" if len(chunks) > 1 else ""
         send_telegram_message(TELEGRAM_BOT_TOKEN, TELEGRAM_CHAT_ID, header_prefix + chunk)
