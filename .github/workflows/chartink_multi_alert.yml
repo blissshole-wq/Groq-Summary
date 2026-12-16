@@ -1,7 +1,8 @@
-name: Chartink Multi Strategy Alert
+name: Chartink Multi Strategy Auto Fetch
 
 on:
-  workflow_dispatch:
+  repository_dispatch:
+    types: [chartink-auto-fetch]
 
 concurrency:
   group: chartink-multi-strategy-alert
