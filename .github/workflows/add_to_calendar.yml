@@ -1,8 +1,9 @@
 name: Add Events to Google Calendar
 
 on:
+  workflow_dispatch:       # 👈 இந்த ஒரு வரியைச் சேர்க்கவும்
   schedule:
-    - cron: "0 3 * * *"   # 03:00 UTC = 08:30 AM IST daily
+    - cron: "0 3 * * *"    # 03:00 UTC = 08:30 AM IST daily
   repository_dispatch:
     types: [add-to-calendar]
 
