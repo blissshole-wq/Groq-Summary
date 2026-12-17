@@ -64,21 +64,26 @@ def get_upcoming_events(service):
 def analyze_event_impact(event_title, event_date):
     try:
         ticker = yf.Ticker("^NSEI")
-        start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=5)).strftime("%Y-%m-%d")
-        end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=5)).strftime("%Y-%m-%d")
+        # நிகழ்வு தேதிக்கு 10 நாட்கள் முன்பு முதல் 10 நாட்கள் பின்பு வரை
+        start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=10)).strftime("%Y-%m-%d")
+        end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=10)).strftime("%Y-%m-%d")
         hist = ticker.history(start=start, end=end)
         
         if hist.empty:
-            return None  # தரவு இல்லை என்றால் None திருப்பு
+            return None
         
-        event_day = hist[hist.index.strftime("%Y-%m-%d") == event_date]
+        # 👇 நிகழ்வு தேதிக்கு அருகில் உள்ள வர்த்தக நாளைக் கண்டுபிடி
+        event_date_dt = pd.to_datetime(event_date).date()
+        hist.index = pd.to_datetime(hist.index).date
+        closest_day = min(hist.index, key=lambda x: abs((x - event_date_dt).days))
+        
+        event_day = hist[hist.index == closest_day]
         if event_day.empty:
-            return None  # நிகழ்வு தேதி தரவில் இல்லை
+            return None
         
-        pre_days = hist[hist.index < event_day.index[0]]
-        post_days = hist[hist.index > event_day.index[0]]
+        pre_days = hist[hist.index < closest_day]
+        post_days = hist[hist.index > closest_day]
         
-        # 👇 தரவு இல்லாதபோது 0 என்று எடுத்துக்கொள்ளவும்
         pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
         post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
         
