@@ -92,11 +92,12 @@ def summarize_events_in_tamil(events):
     prompt = f"""Act as a Financial Analyst. Here are the upcoming events from my calendar:
 {events_text}
 
-Write a short summary in TAMIL for a trader.
-- Explain what these specific events mean in simple Tamil. (Do not say there are no events; analyze the ones provided).
-- How will they impact the Indian Stock Market (Nifty/Sensex)?
+Write a concise summary in TAMIL for a trader using short bullet points (NO tables).
+- Explain each event in 1-2 simple Tamil lines.
+- Mention the expected impact on Nifty/Sensex.
 - Use English technical terms in brackets where necessary.
-- Use emojis."""
+- Keep it brief and complete every sentence."""
+
 
     messages = [
         {"role": "system", "content": "You are a Financial Analyst writing in Tamil."},
