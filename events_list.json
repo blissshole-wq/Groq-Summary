@@ -172,5 +172,17 @@
     "impact": "Medium",
     "description": "Company: Bosch Limited | Purpose: Financial Results/Other business matters",
     "date": "2027-02-03"
+  },
+  {
+    "title": "[NSE] IOC - Dividend",
+    "impact": "Medium",
+    "description": "Company: Indian Oil Corporation Limited | Purpose: Dividend",
+    "date": "2026-12-23"
+  },
+  {
+    "title": "[NSE] MASTEK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Mastek Limited | Purpose: Financial Results",
+    "date": "2027-01-22"
   }
 ]
