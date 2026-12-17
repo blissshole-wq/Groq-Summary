@@ -106,10 +106,10 @@ Write a short summary in TAMIL for a trader.
     for model_name in GROQ_MODELS:
         try:
             chat_completion = ai_client.chat.completions.create(
-                messages=messages,
-                model=model_name,
-                temperature=0.5,
-                max_tokens=800,
+            messages=messages,
+            model=model_name,
+            temperature=0.5,
+            max_tokens=1800,  # 800-la irunthu 1800-aa maathunga
             )
             content = chat_completion.choices[0].message.content
             if content and content.strip():
@@ -126,13 +126,13 @@ Write a short summary in TAMIL for a trader.
             continue
 
     time.sleep(6)
-    try:
-        chat_completion = ai_client.chat.completions.create(
+        try:                   
+            chat_completion = ai_client.chat.completions.create(
             messages=messages,
-            model=GROQ_MODELS[-1],
+            model=model_name,
             temperature=0.5,
-            max_tokens=800,
-        )
+            max_tokens=1800,  # 800-la irunthu 1800-aa maathunga
+            )
         content = chat_completion.choices[0].message.content
         if content and content.strip():
             return content.strip()
