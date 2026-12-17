@@ -105,35 +105,66 @@ def analyze_event_impact(event_title, event_date):
         return None
 
 def run_event_analysis():
-    print("Fetching upcoming events from Calendar...")
+    print("Fetching events from Calendar...")
     service = get_calendar_service()
-    events = get_upcoming_events(service)
     
-    if not events:
-        print("No upcoming events found.")
-        return
-
-    print(f"Found {len(events)} events. Analyzing...")
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
     
-    # 👇 அனைத்து பகுப்பாய்வுகளையும் ஒரே லிஸ்ட்டில் சேமிக்கிறோம்
+    # 👇 கடந்த 7 நாட்களில் நடந்த நிகழ்வுகளை மட்டும் எடுக்கிறோம்
+    past_min = (now - timedelta(days=7)).isoformat()
+    past_max = now.isoformat()
+    
+    # 👇 வரவிருக்கும் 7 நாட்களுக்கான நிகழ்வுகளைத் தனியாக எடுக்கிறோம்
+    future_min = now.isoformat()
+    future_max = (now + timedelta(days=7)).isoformat()
+    
+    past_events = service.events().list(
+        calendarId='primary',
+        timeMin=past_min, timeMax=past_max,
+        singleEvents=True, orderBy='startTime'
+    ).execute().get('items', [])
+    
+    future_events = service.events().list(
+        calendarId='primary',
+        timeMin=future_min, timeMax=future_max,
+        singleEvents=True, orderBy='startTime'
+    ).execute().get('items', [])
+    
     all_analyses = []
     
-    for event in events:
-        title = event.get('summary', 'Economic Event')
-        start = event['start'].get('dateTime', event['start'].get('date'))
-        event_date = start[:10]
-        
-        analysis = analyze_event_impact(title, event_date)
-        if analysis:
-            all_analyses.append(f"📊 **{title} ({event_date})**\n{analysis}")
-        else:
-            all_analyses.append(f"📊 **{title} ({event_date})**\n⚠️ தரவு இல்லை அல்லது பகுப்பாய்வு செய்ய முடியவில்லை.")
+    # 1. கடந்த நிகழ்வுகளைப் பகுப்பாய்வு செய்
+    if past_events:
+        print(f"Analyzing {len(past_events)} past events...")
+        for event in past_events:
+            title = event.get('summary', 'Economic Event')
+            start = event['start'].get('dateTime', event['start'].get('date'))
+            event_date = start[:10]
+            
+            analysis = analyze_event_impact(title, event_date)
+            if analysis:
+                all_analyses.append(f"📊 **{title} ({event_date})**\n{analysis}")
+            else:
+                all_analyses.append(f"📊 **{title} ({event_date})**\n⚠️ தரவு இல்லை.")
     
-    # 👇 அனைத்தையும் ஒரே மெசேஜாக இணைத்து அனுப்புகிறோம்
+    # 2. வரவிருக்கும் நிகழ்வுகளைப் பட்டியலிடு
+    if future_events:
+        upcoming_list = []
+        for event in future_events:
+            title = event.get('summary', 'Economic Event')
+            start = event['start'].get('dateTime', event['start'].get('date'))
+            event_date = start[:10]
+            upcoming_list.append(f"🔔 **{title}** - {event_date}")
+        
+        all_analyses.append("📅 **வரவிருக்கும் பொருளாதார நிகழ்வுகள்:**\n" + "\n".join(upcoming_list))
+    
+    # 3. அனைத்தையும் ஒரே மெசேஜாக அனுப்பு
     if all_analyses:
-        final_msg = "📅 **வரவிருக்கும் பொருளாதார நிகழ்வுகள் - பகுப்பாய்வு**\n\n" + "\n\n---\n\n".join(all_analyses)
+        final_msg = "📈 **பொருளாதார நிகழ்வுகள் - பகுப்பாய்வு**\n\n" + "\n\n---\n\n".join(all_analyses)
         send_telegram_message(final_msg)
         print("Compiled analysis sent!")
+    else:
+        print("No events found.")
 
 if __name__ == "__main__":
     run_event_analysis()
