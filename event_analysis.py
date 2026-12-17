@@ -68,14 +68,15 @@ def analyze_event_impact(event_title, event_date):
         end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=10)).strftime("%Y-%m-%d")
         hist = ticker.history(start=start, end=end)
         
-        # 👇 yfinance தரவு இல்லையென்றால், AI-யிடம் நேரடியாகக் கேட்கிறோம்
+        # 👇 yfinance தரவு இல்லையென்றால், AI-யிடம் பொதுவாகக் கேட்கிறோம்
         if hist.empty:
             prompt = f"""
             Act as a Financial Analyst. Analyze the market impact of this event:
             Event: {event_title}
             Date: {event_date}
             
-            Since historical market data is not available, use your general knowledge about this event and write a short analysis in TAMIL (under 50 words):
+            Historical Nifty data is not available for this date. 
+            Use your general knowledge about this event and write a short analysis in TAMIL (under 50 words):
             1. What is this event?
             2. How does it usually impact the Indian market (Nifty/Sensex)?
             3. Bottom line for a trader?
