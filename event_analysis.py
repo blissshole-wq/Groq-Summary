@@ -5,93 +5,119 @@ from datetime import datetime, timedelta
 import pytz
 import requests
 from groq import Groq
-import config
+import pickle
+import base64
+from google.auth.transport.requests import Request
+from google_auth_oauthlib.flow import InstalledAppFlow
+from googleapiclient.discovery import build
 
 # ரகசியங்கள்
 GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
 BOT_TOKEN = os.environ.get("BOT_TOKEN")
 CHAT_ID = os.environ.get("CHAT_ID")
+GCAL_TOKEN = os.environ.get("GCAL_TOKEN")
+GCAL_CREDENTIALS = os.environ.get("GCAL_CREDENTIALS")
 
 client = Groq(api_key=GROQ_API_KEY)
+SCOPES = ['https://www.googleapis.com/auth/calendar']
 
-def get_market_data_around_event(event_date):
-    """நிகழ்வு தேதிக்கு முன்னும் பின்னும் Nifty தரவை எடுக்கிறது"""
-    ticker = yf.Ticker("^NSEI")
-    # நிகழ்வு தேதிக்கு 5 நாட்கள் முன்பு முதல் 5 நாட்கள் பின்பு வரை
-    start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=5)).strftime("%Y-%m-%d")
-    end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=5)).strftime("%Y-%m-%d")
+def send_telegram_message(message):
+    if len(message) > 4000:
+        messages = [message[i:i+4000] for i in range(0, len(message), 4000)]
+        for msg in messages:
+            url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+            payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
+            requests.post(url, json=payload)
+    else:
+        url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+        payload = {"chat_id": CHAT_ID, "text": message, "parse_mode": "Markdown"}
+        requests.post(url, json=payload)
+
+def get_calendar_service():
+    creds = None
+    if GCAL_TOKEN:
+        creds = pickle.loads(base64.b64decode(GCAL_TOKEN))
+    if not creds or not creds.valid:
+        if creds and creds.expired and creds.refresh_token:
+            creds.refresh(Request())
+        else:
+            creds_data = base64.b64decode(GCAL_CREDENTIALS).decode('utf-8')
+            with open('client_secret.json', 'w') as f:
+                f.write(creds_data)
+            flow = InstalledAppFlow.from_client_secrets_file('client_secret.json', SCOPES)
+            creds = flow.run_local_server(port=0)
+    return build('calendar', 'v3', credentials=creds)
+
+def get_upcoming_events(service):
+    ist = pytz.timezone('Asia/Kolkata')
+    now = datetime.now(ist)
+    time_min = now.isoformat()
+    time_max = (now + timedelta(days=7)).isoformat()
     
-    hist = ticker.history(start=start, end=end)
-    if hist.empty:
-        return None
-    
-    # நிகழ்வு தேதிக்கு முந்தைய மற்றும் பிந்தைய விலை மாற்றங்களைக் கணக்கிடு
-    event_day = hist[hist.index.strftime("%Y-%m-%d") == event_date]
-    if event_day.empty:
-        return None
-    
-    pre_days = hist[hist.index < event_day.index[0]]
-    post_days = hist[hist.index > event_day.index[0]]
-    
-    pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
-    post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
-    
-    return {
-        "event_date": event_date,
-        "pre_5day_change": round(pre_change, 2),
-        "post_5day_change": round(post_change, 2),
-        "event_day_volume": int(event_day['Volume'].iloc[0]) if not event_day.empty else 0
-    }
+    events_result = service.events().list(
+        calendarId='primary',
+        timeMin=time_min, timeMax=time_max,
+        singleEvents=True, orderBy='startTime'
+    ).execute()
+    return events_result.get('items', [])
 
 def analyze_event_impact(event_title, event_date):
-    """AI மூலம் நிகழ்வின் தாக்கத்தை பகுப்பாய்வு செய்கிறது"""
-    data = get_market_data_around_event(event_date)
-    if not data:
-        return None
-    
-    prompt = f"""
-    Act as a Financial Analyst. Analyze the market impact of this event:
-    Event: {event_title}
-    Date: {event_date}
-    
-    Market Data around the event:
-    - 5 days before the event, Nifty changed by: {data['pre_5day_change']}%
-    - 5 days after the event, Nifty changed by: {data['post_5day_change']}%
-    
-    Write a short analysis in TAMIL:
-    1. Was there a pre-event drift (anticipation)? [citation:1][citation:14]
-    2. How did the market react after the event?
-    3. What is the bottom line / conclusion for a trader?
-    
-    Use emojis. Keep it under 100 words.
-    """
-    
     try:
+        ticker = yf.Ticker("^NSEI")
+        start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=5)).strftime("%Y-%m-%d")
+        end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=5)).strftime("%Y-%m-%d")
+        hist = ticker.history(start=start, end=end)
+        
+        if hist.empty:
+            return "⚠️ தரவு இல்லை"
+        
+        event_day = hist[hist.index.strftime("%Y-%m-%d") == event_date]
+        pre_days = hist[hist.index < event_day.index[0]]
+        post_days = hist[hist.index > event_day.index[0]]
+        
+        pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
+        post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
+        
+        prompt = f"""
+        Act as a Financial Analyst. Analyze the market impact of this event:
+        Event: {event_title}
+        Date: {event_date}
+        Pre-event 5-day Nifty change: {pre_change:.2f}%
+        Post-event 5-day Nifty change: {post_change:.2f}%
+        
+        Write a short analysis in TAMIL (under 100 words):
+        1. Pre-event drift?
+        2. Post-event reaction?
+        3. Bottom line for a trader?
+        Use emojis.
+        """
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="openai/gpt-oss-20b",
-            temperature=0.4, max_tokens=500
+            model="openai/gpt-oss-20b", temperature=0.4, max_tokens=500
         )
         return chat_completion.choices[0].message.content
     except Exception as e:
         return f"⚠️ AI எரர்: {e}"
 
 def run_event_analysis():
-    print("Analyzing economic events impact...")
-    # Calendar-ல் இருந்து இன்றைய/நாளைய நிகழ்வுகளை எடுக்க வேண்டும்
-    # (இங்கே உங்கள் Calendar API/ICS படிக்கும் லாஜிக்)
+    print("Fetching upcoming events from Calendar...")
+    service = get_calendar_service()
+    events = get_upcoming_events(service)
     
-    # உதாரணத்திற்கு:
-    events = [
-        {"title": "RBI Policy Meeting", "date": "2026-12-17"},
-        {"title": "US FOMC Meeting", "date": "2026-12-18"}
-    ]
-    
+    if not events:
+        print("No upcoming events found.")
+        return
+
+    print(f"Found {len(events)} events. Analyzing...")
     for event in events:
-        analysis = analyze_event_impact(event["title"], event["date"])
-        if analysis:
-            send_telegram_message(f"📊 **{event['title']} - Impact Analysis**\n\n{analysis}")
-            print(f"Analysis sent for {event['title']}")
+        title = event.get('summary', 'Economic Event')
+        start = event['start'].get('dateTime', event['start'].get('date'))
+        event_date = start[:10]
+        
+        analysis = analyze_event_impact(title, event_date)
+        final_msg = f"📊 **{title} ({event_date}) - Impact Analysis**\n\n{analysis}"
+        send_telegram_message(final_msg)
+        print(f"Analysis sent for {title}")
 
 if __name__ == "__main__":
     run_event_analysis()
