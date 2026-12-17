@@ -117,7 +117,6 @@ def analyze_event_impact(event_title, event_date):
         print(f"⚠️ Analysis error for {event_title}: {e}")
         return None
 
-
 def run_event_analysis():
     print("Fetching events from Calendar...")
     service = get_calendar_service()
