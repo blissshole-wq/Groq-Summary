@@ -152,22 +152,22 @@ def analyse_with_groq(prompt: str) -> str:
       "Authorization": f"Bearer {GROQ_API_KEY}",
       "Content-Type": "application/json",
   }
-  payload = {
-      "model": GROQ_MODEL,
-      "messages": [
-          {
-              "role": "system",
-              "content": (
-                  "நீங்கள் எளிய உள்ளூர் தமிழில் மிகச் சுருக்கமாகவும்"
-                  " முழுமையாகவும் பதில் சொல்லும் சந்தை ஆய்வாளர். ** குறியீடு"
-                  " பயன்படுத்த வேண்டாம்."
-              ),
-          },
-          {"role": "user", "content": prompt},
-      ],
-      "max_tokens": 550,
-      "temperature": 0.3,
+      payload = {
+        "model": GROQ_MODEL,
+        "messages": [
+            {
+                "role": "system",
+                "content": (
+                    "நீங்கள் எளிய உள்ளூர் தமிழில் தெளிவாகவும் முழுமையாகவும் பதில்"
+                    " சொல்லும் சந்தை ஆய்வாளர். ** குறியீடு பயன்படுத்த வேண்டாம்."
+                ),
+            },
+            {"role": "user", "content": prompt},
+        ],
+        "max_tokens": 1800,  # 550-இல் இருந்து 1800 ஆக உயர்த்தவும்
+        "temperature": 0.3,
   }
+
   resp = requests.post(url, headers=headers, json=payload, timeout=30)
   resp.raise_for_status()
   result = resp.json()
