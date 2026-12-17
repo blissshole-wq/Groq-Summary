@@ -1,2 +1,176 @@
 [
+  {
+    "title": "Retail Sales m/m",
+    "date": "2026-12-16",
+    "impact": "High",
+    "description": "Country: US | Forecast: 0.3 | Previous: 0.2"
+  },
+  {
+    "title": "Core Retail Sales m/m",
+    "date": "2026-12-16",
+    "impact": "High",
+    "description": "Country: US | Forecast: 1.3 | Previous: 0.6"
+  },
+  {
+    "title": "EIA Crude Oil Stocks Change",
+    "date": "2026-12-16",
+    "impact": "High",
+    "description": "Country: US | Forecast: None | Previous: None"
+  },
+  {
+    "title": "CPI y/y",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: EU | Forecast: 3.8 | Previous: 3.8"
+  },
+  {
+    "title": "ECB Deposit Facility Rate Decision",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: EU | Forecast: None | Previous: 2.5"
+  },
+  {
+    "title": "ECB Interest Rate Decision",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: EU | Forecast: None | Previous: 2.65"
+  },
+  {
+    "title": "Philadelphia Fed Manufacturing Index",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: US | Forecast: 1.8 | Previous: 6.3"
+  },
+  {
+    "title": "ECB Monetary Policy Press Conference",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: EU | Forecast: None | Previous: None"
+  },
+  {
+    "title": "ECB President Lagarde Speech",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: EU | Forecast: None | Previous: None"
+  },
+  {
+    "title": "ADP Nonfarm Employment Change",
+    "date": "2026-12-22",
+    "impact": "High",
+    "description": "Country: US | Forecast: 47 | Previous: 76"
+  },
+  {
+    "title": "CB Consumer Confidence Index",
+    "date": "2026-12-22",
+    "impact": "High",
+    "description": "Country: US | Forecast: 111.8 | Previous: 103.3"
+  },
+  {
+    "title": "Durable Goods Orders m/m",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: -0.8 | Previous: 0.2"
+  },
+  {
+    "title": "Core PCE Price Index m/m",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: 0.3 | Previous: 0.3"
+  },
+  {
+    "title": "Core PCE Price Index y/y",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: 3.2 | Previous: 3.3"
+  },
+  {
+    "title": "GDP q/q",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: 4.3 | Previous: 4.3"
+  },
+  {
+    "title": "GDP Sales q/q",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: 2.6 | Previous: 2.6"
+  },
+  {
+    "title": "New Home Sales",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: 0.767 | Previous: 0.701"
+  },
+  {
+    "title": "EIA Crude Oil Stocks Change",
+    "date": "2026-12-23",
+    "impact": "High",
+    "description": "Country: US | Forecast: None | Previous: None"
+  },
+  {
+    "title": "[NSE] ANSALAPI - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Ansal Properties & Infrastructure Limited | Purpose: Financial Results",
+    "date": "2026-12-18"
+  },
+  {
+    "title": "[NSE] NAGAFERT - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Nagarjuna Fertilizers and Chemicals Limited | Purpose: Financial Results",
+    "date": "2026-12-19"
+  },
+  {
+    "title": "[NSE] TRAVELPLUS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Travelstack Tech Limited | Purpose: Financial Results",
+    "date": "2026-12-21"
+  },
+  {
+    "title": "[NSE] CANFINHOME - Dividend",
+    "impact": "Medium",
+    "description": "Company: Can Fin Homes Limited | Purpose: Dividend",
+    "date": "2026-12-22"
+  },
+  {
+    "title": "[NSE] SHUKRAMED - Dividend/Bonus/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Shukra Medtech Limited | Purpose: Dividend/Bonus/Other business matters",
+    "date": "2026-12-23"
+  },
+  {
+    "title": "[NSE] SWARA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Swara Baby Products Limited | Purpose: Financial Results",
+    "date": "2026-12-23"
+  },
+  {
+    "title": "[NSE] INFY - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Infosys Limited | Purpose: Financial Results",
+    "date": "2027-01-13"
+  },
+  {
+    "title": "[NSE] INDIACEM - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: The India Cements Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-16"
+  },
+  {
+    "title": "[NSE] ULTRACEMCO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: UltraTech Cement Limited | Purpose: Financial Results",
+    "date": "2027-01-18"
+  },
+  {
+    "title": "[NSE] COFORGE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Coforge Limited | Purpose: Financial Results",
+    "date": "2027-01-22"
+  },
+  {
+    "title": "[NSE] BOSCHLTD - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Bosch Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-03"
+  }
 ]
