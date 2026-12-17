@@ -127,7 +127,7 @@ Write a concise summary in TAMIL for a trader using short bullet points (NO tabl
             continue
 
     time.sleep(6)
-        try:                   
+            try:                   
             chat_completion = ai_client.chat.completions.create(
             messages=messages,
             model=model_name,
