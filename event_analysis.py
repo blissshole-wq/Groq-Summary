@@ -64,42 +64,49 @@ def get_upcoming_events(service):
 def analyze_event_impact(event_title, event_date):
     try:
         ticker = yf.Ticker("^NSEI")
-        # நிகழ்வு தேதிக்கு 10 நாட்கள் முன்பு முதல் 10 நாட்கள் பின்பு வரை
         start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=10)).strftime("%Y-%m-%d")
         end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=10)).strftime("%Y-%m-%d")
         hist = ticker.history(start=start, end=end)
         
+        # 👇 yfinance தரவு இல்லையென்றால், AI-யிடம் நேரடியாகக் கேட்கிறோம்
         if hist.empty:
-            return None
+            prompt = f"""
+            Act as a Financial Analyst. Analyze the market impact of this event:
+            Event: {event_title}
+            Date: {event_date}
+            
+            Since historical market data is not available, use your general knowledge about this event and write a short analysis in TAMIL (under 50 words):
+            1. What is this event?
+            2. How does it usually impact the Indian market (Nifty/Sensex)?
+            3. Bottom line for a trader?
+            Use emojis.
+            """
+        else:
+            event_date_dt = pd.to_datetime(event_date).date()
+            hist.index = pd.to_datetime(hist.index).date
+            closest_day = min(hist.index, key=lambda x: abs((x - event_date_dt).days))
+            
+            event_day = hist[hist.index == closest_day]
+            pre_days = hist[hist.index < closest_day]
+            post_days = hist[hist.index > closest_day]
+            
+            pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
+            post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
+            
+            prompt = f"""
+            Act as a Financial Analyst. Analyze the market impact of this event:
+            Event: {event_title}
+            Date: {event_date}
+            Pre-event 5-day Nifty change: {pre_change:.2f}%
+            Post-event 5-day Nifty change: {post_change:.2f}%
+            
+            Write a short analysis in TAMIL (under 50 words):
+            1. Pre-event drift?
+            2. Post-event reaction?
+            3. Bottom line for a trader?
+            Use emojis.
+            """
         
-        # 👇 நிகழ்வு தேதிக்கு அருகில் உள்ள வர்த்தக நாளைக் கண்டுபிடி
-        event_date_dt = pd.to_datetime(event_date).date()
-        hist.index = pd.to_datetime(hist.index).date
-        closest_day = min(hist.index, key=lambda x: abs((x - event_date_dt).days))
-        
-        event_day = hist[hist.index == closest_day]
-        if event_day.empty:
-            return None
-        
-        pre_days = hist[hist.index < closest_day]
-        post_days = hist[hist.index > closest_day]
-        
-        pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
-        post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
-        
-        prompt = f"""
-        Act as a Financial Analyst. Analyze the market impact of this event:
-        Event: {event_title}
-        Date: {event_date}
-        Pre-event 5-day Nifty change: {pre_change:.2f}%
-        Post-event 5-day Nifty change: {post_change:.2f}%
-        
-        Write a short analysis in TAMIL (under 50 words):
-        1. Pre-event drift?
-        2. Post-event reaction?
-        3. Bottom line for a trader?
-        Use emojis.
-        """
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
             model="openai/gpt-oss-20b", temperature=0.4, max_tokens=300
