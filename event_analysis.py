@@ -63,19 +63,31 @@ def get_upcoming_events(service):
 
 def analyze_event_impact(event_title, event_date):
     try:
-        ticker = yf.Ticker("^NSEI")
+        # 👇 நிகழ்வின் வகையைப் பொறுத்து சரியான டிக்கரைத் தேர்ந்தெடு
+        if event_title.startswith("NSE"):
+            # NSE நிகழ்வு என்றால், அந்தப் பங்கின் தரவை எடு
+            stock_name = event_title.split(" ")[1]  # உ.ம்: "GAIL"
+            ticker_symbol = f"{stock_name}.NS"
+        elif event_title.startswith("USD"):
+            ticker_symbol = "^GSPC"  # S&P 500
+        elif event_title.startswith("EUR"):
+            ticker_symbol = "^STOXX50E"  # Euro Stoxx 50
+        else:
+            ticker_symbol = "^NSEI"  # Nifty (default)
+
+        ticker = yf.Ticker(ticker_symbol)
         start = (datetime.strptime(event_date, "%Y-%m-%d") - timedelta(days=10)).strftime("%Y-%m-%d")
         end = (datetime.strptime(event_date, "%Y-%m-%d") + timedelta(days=10)).strftime("%Y-%m-%d")
         hist = ticker.history(start=start, end=end)
         
-        # 👇 yfinance தரவு இல்லையென்றால், AI-யிடம் பொதுவாகக் கேட்கிறோம்
         if hist.empty:
+            # 👇 தரவு இல்லையென்றால், AI-யிடம் பொதுவாகக் கேட்கிறோம்
             prompt = f"""
             Act as a Financial Analyst. Analyze the market impact of this event:
             Event: {event_title}
             Date: {event_date}
             
-            Historical Nifty data is not available for this date. 
+            Historical data for {ticker_symbol} is not available for this date.
             Use your general knowledge about this event and write a short analysis in TAMIL (under 50 words):
             1. What is this event?
             2. How does it usually impact the Indian market (Nifty/Sensex)?
@@ -98,8 +110,9 @@ def analyze_event_impact(event_title, event_date):
             Act as a Financial Analyst. Analyze the market impact of this event:
             Event: {event_title}
             Date: {event_date}
-            Pre-event 5-day Nifty change: {pre_change:.2f}%
-            Post-event 5-day Nifty change: {post_change:.2f}%
+            Ticker: {ticker_symbol}
+            Pre-event 5-day change: {pre_change:.2f}%
+            Post-event 5-day change: {post_change:.2f}%
             
             Write a short analysis in TAMIL (under 50 words):
             1. Pre-event drift?
