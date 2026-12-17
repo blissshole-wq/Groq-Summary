@@ -213,8 +213,8 @@ def summarize_with_ai(news_text):
             result = client.chat.completions.create(
                 messages=messages,
                 model=model_name,
-                temperature=0.3,
-                max_tokens=700,
+                temperature=0.5,
+                max_tokens=1800,
             )
             content = result.choices[0].message.content
             if content and content.strip():
@@ -235,8 +235,8 @@ def summarize_with_ai(news_text):
         result = client.chat.completions.create(
             messages=messages,
             model=GROQ_MODELS[-1],
-            temperature=0.3,
-            max_tokens=700,
+            temperature=0.5,
+            max_tokens=1800,
         )
         content = result.choices[0].message.content
         if content and content.strip():
