@@ -1,226 +1,169 @@
-import datetime
+import json
 import os
-import sqlite3
-import time
-import urllib.request
-from groq import APIError, Groq, RateLimitError
-from icalendar import Calendar
-import pytz
+from datetime import datetime
+from urllib.parse import urlparse
 import requests
+import yfinance as yf
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN")
-CHAT_ID = os.environ.get("CHAT_ID")
-GROQ_API_KEY = os.environ.get("GROQ_API_KEY")
-ICS_URL = os.environ.get("ICS_URL")
-NEWS_API_KEY = os.environ.get("NEWS_API_KEY")
-DB_PATH = os.environ.get("NEWS_DB_PATH", "news_database.db")
-
-GROQ_MODELS = [
-    "openai/gpt-oss-120b",
-    "qwen/qwen3.8-27b",
-    "openai/gpt-oss-20b",
-]
-
-ai_client = Groq(api_key=GROQ_API_KEY)
+GROQ_API_KEY = os.environ.get("GROQ_API_KEY", "").strip()
+GROQ_MODEL = os.environ.get("GROQ_MODEL", "openai/gpt-oss-20b").strip()
+ICS_URL = os.environ.get("ICS_URL", "").strip()
+NEWS_API_KEY = os.environ.get("NEWS_API_KEY", "").strip()
 
 
-def send_telegram_alert(message):
-    if not BOT_TOKEN or not CHAT_ID:
-        print("❌ ERROR: BOT_TOKEN அல்லது CHAT_ID இல்லை!")
-        return
-
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    chunks = (
-        [message[i : i + 4000] for i in range(0, len(message), 4000)]
-        if len(message) > 4000
-        else [message]
-    )
-
-    for msg in chunks:
-        payload = {"chat_id": CHAT_ID, "text": msg, "parse_mode": "Markdown"}
-        resp = requests.post(url, json=payload, timeout=20)
-        if resp.status_code == 400:
-            payload.pop("parse_mode", None)
-            requests.post(url, json=payload, timeout=20)
-
-
-def get_events_from_ics():
-    if not ICS_URL:
-        print("⚠️ ICS_URL இல்லை.")
-        return []
-
+def fetch_market_snapshot() -> str:
+  """yfinance மூலம் முக்கிய indices, currency மற்றும் commodities விலைகளை எடுக்கிறது."""
+  tickers = {
+      "Nifty 50": "^NSEI",
+      "Bank Nifty": "^NSEBANK",
+      "USD/INR": "INR=X",
+      "Gold": "GC=F",
+      "Crude Oil": "CL=F",
+  }
+  lines = []
+  for label, symbol in tickers.items():
     try:
-        ist = pytz.timezone("Asia/Kolkata")
-        ics_data = urllib.request.urlopen(ICS_URL, timeout=20).read()
-        gcal = Calendar.from_ical(ics_data)
+      tk = yf.Ticker(symbol)
+      hist = tk.history(period="5d")
+      if hist is None or hist.empty:
+        lines.append(f"- {label}: தரவு கிடைக்கவில்லை")
+        continue
 
-        today = datetime.datetime.now(ist).date()
-        tomorrow = today + datetime.timedelta(days=1)
-
-        events = []
-        for component in gcal.walk():
-            if component.name == "VEVENT":
-                dtstart = component.get("dtstart")
-                if not dtstart:
-                    continue
-                event_dt = dtstart.dt
-                if isinstance(event_dt, datetime.datetime):
-                    event_date = (
-                        event_dt.astimezone(ist).date()
-                        if event_dt.tzinfo
-                        else event_dt.date()
-                    )
-                else:
-                    event_date = event_dt
-
-                if event_date in (today, tomorrow):
-                    summary = str(component.get("summary", "Untitled Event")).strip()
-                    events.append(f"- {event_date} : {summary}")
-
-        return events[:25]
-    except Exception as e:
-        print(f"⚠️ ICS Error: {e}")
-        return []
-
-
-def get_news_context():
-    lines = []
-
-    # 1. உள்ளூர் SQLite DB செய்திகள் (இருந்தால்)
-    try:
-        if os.path.exists(DB_PATH):
-            time_limit = (
-                datetime.datetime.now(datetime.timezone.utc)
-                - datetime.timedelta(hours=12)
-            ).isoformat(" ")
-            with sqlite3.connect(DB_PATH) as conn:
-                rows = conn.execute(
-                    "SELECT headline, source FROM news WHERE time_added >= ? ORDER BY time_added DESC LIMIT 15",
-                    (time_limit,),
-                ).fetchall()
-            lines.extend(
-                [f"- {r[0]} ({r[1] or 'DB'})" for r in rows if r and r[0]]
-            )
-    except Exception as e:
-        print(f"⚠️ DB Read Warning: {e}")
-
-    # 2. NewsAPI செய்திகள் (NEWS_API_KEY இருந்தால்)
-    if NEWS_API_KEY:
-        try:
-            query = "Indian stock market OR Nifty OR Sensex OR RBI OR Fed OR inflation"
-            url = (
-                "https://newsapi.org/v2/everything"
-                f"?q={requests.utils.quote(query)}"
-                f"&apiKey={NEWS_API_KEY}&language=en&pageSize=8&sortBy=publishedAt"
-            )
-            resp = requests.get(url, timeout=20).json()
-            if resp.get("status") == "ok":
-                for art in resp.get("articles", []):
-                    title = art.get("title") or ""
-                    if title and "[Removed]" not in title:
-                        lines.append(f"- {title} (NewsAPI)")
-        except Exception as e:
-            print(f"⚠️ NewsAPI Warning: {e}")
-
-    return "\n".join(lines[:20])[:3000]
-
-
-def deep_analyse_in_tamil(events, news_text):
-    if not events and not news_text:
-        return "இன்று/நாளைக்கு முக்கியமான நிகழ்வுகளோ புதிய செய்திகளோ இல்லை."
-
-    events_block = "\n".join(events) if events else "No calendar events found."
-    news_block = news_text if news_text else "No recent news headlines found."
-
-    prompt = f"""Act as a Senior Indian Stock Market Analyst & Volatility Strategist.
-Analyze the upcoming Calendar Events together with the latest News Summary.
-
-UPCOMING CALENDAR EVENTS:
-{events_block}
-
-RECENT NEWS HEADLINES:
-{news_block}
-
-Write a clear, concise deep analysis in TAMIL using simple bullet points (NO tables, complete every sentence):
-
-1. **முக்கிய நிகழ்வுகள் & சந்தை உணர்வு (Key Events & Market Mood):**
-   - நிகழ்வுகளையும் செய்திகளையும் இணைத்து 2-3 வரிகளில் விளக்கவும்.
-
-2. **நிகழ்வுக்கு முன் / பின் Volatility (Pre & Post-Event Volatility):**
-   - **முன் (Pre-Event):** வர்த்தகர்கள் எப்படி நிலைப்பாடு (positioning/IV) எடுப்பார்கள்?
-   - **பின் (Post-Event):** முடிவு எதிர்பார்த்ததை விட நன்றாக/மோசமாக வந்தால் Nifty, Bank Nifty, Sensex-இல் எப்படிப்பட்ட திடீர் நகர்வு (spike/whipsaw) வரும்?
-
-3. **கவனிக்க வேண்டிய Sectors / Risk:**
-   - எந்தத் துறைகள் (IT, Banking, Auto, Metals போன்றவை) அதிகம் பாதிக்கப்படும்?
-
-4. **🎯 BOTTOM LINE / இறுதி முடிவு (Conclusion):**
-   - ஒட்டுமொத்த சந்தை நிலை என்ன? (**Risk-On / Risk-Off / Wait & Watch**)
-   - Intraday/Swing trader-க்கான 1-2 வரி எளிய செயல்முறை குறிப்பு (stop-loss/position sizing எச்சரிக்கையுடன்).
-
-Use English technical terms in brackets where needed."""
-
-    messages = [
-        {
-            "role": "system",
-            "content": "You are a Senior Financial Analyst writing concise, complete Tamil reports for traders.",
-        },
-        {"role": "user", "content": prompt},
-    ]
-
-    for model_name in GROQ_MODELS:
-        try:
-            chat_completion = ai_client.chat.completions.create(
-                messages=messages,
-                model=model_name,
-                temperature=0.4,
-                max_tokens=1800,
-            )
-            content = chat_completion.choices[0].message.content
-            if content and content.strip():
-                return content.strip()
-        except RateLimitError:
-            print(f"⚠️ 429 TPM Limit on {model_name}, switching...")
-            time.sleep(2)
-            continue
-        except APIError as e:
-            print(f"⚠️ API error on {model_name}: {e}")
-            continue
-        except Exception as e:
-            print(f"⚠️ Error on {model_name}: {e}")
-            continue
-
-    time.sleep(6)
-    try:
-        chat_completion = ai_client.chat.completions.create(
-            messages=messages,
-            model=GROQ_MODELS[-1],
-            temperature=0.4,
-            max_tokens=1800,
+      closes = hist["Close"].dropna()
+      if len(closes) >= 2:
+        prev_close = float(closes.iloc[-2])
+        last_close = float(closes.iloc[-1])
+        chg = last_close - prev_close
+        pct = (chg / prev_close) * 100 if prev_close else 0.0
+        sign = "+" if chg >= 0 else ""
+        lines.append(
+            f"- {label}: {last_close:,.2f} ({sign}{chg:,.2f} / {sign}{pct:.2f}%)"
         )
-        content = chat_completion.choices[0].message.content
-        if content and content.strip():
-            return content.strip()
+      else:
+        last_close = float(closes.iloc[-1])
+        lines.append(f"- {label}: {last_close:,.2f}")
     except Exception as e:
-        return f"⚠️ AI எரர்: {e}"
+      lines.append(f"- {label}: பிழை ({e})")
 
-    return "⚠️ AI எரர்: அனைத்து மாடல்களின் TPM வரம்பும் தற்காலிகமாக நிறைந்துள்ளது."
+  return "\n".join(lines)
 
 
-def run_deep_calendar_analysis():
-    print("Fetching Events from ICS...")
-    events = get_events_from_ics()
-    print(f"Found {len(events)} events.")
+def fetch_ics_events(ics_url: str) -> str:
+  if not ics_url:
+    return "ICS Calendar URL கொடுக்கப்படவில்லை."
+  parsed = urlparse(ics_url)
+  if parsed.scheme not in ("http", "https"):
+    return "தவறான ICS URL."
+  try:
+    resp = requests.get(ics_url, timeout=15)
+    resp.raise_for_status()
+    summaries = []
+    for line in resp.text.splitlines():
+      if line.startswith("SUMMARY:"):
+        summaries.append(line.replace("SUMMARY:", "", 1).strip())
+    return "\n".join(f"- {s}" for s in summaries[:20]) or "இன்றைய நிகழ்வுகள் இல்லை."
+  except Exception as e:
+    return f"Calendar நிகழ்வுகளை எடுக்க முடியவில்லை: {e}"
 
-    print("Fetching News context (DB + NewsAPI)...")
-    news_text = get_news_context()
 
-    print("Running Groq Deep Volatility Analysis...")
-    analysis = deep_analyse_in_tamil(events, news_text)
+def fetch_news_headlines(api_key: str) -> str:
+  if not api_key:
+    return "News API key கொடுக்கப்படவில்லை."
+  try:
+    url = "https://newsapi.org/v2/top-headlines"
+    params = {
+        "language": "en",
+        "category": "business",
+        "pageSize": 8,
+        "apiKey": api_key,
+    }
+    resp = requests.get(url, params=params, timeout=15)
+    resp.raise_for_status()
+    data = resp.json()
+    articles = data.get("articles", [])
+    out = []
+    for a in articles:
+      title = a.get("title")
+      if title:
+        out.append(f"- {title}")
+    return "\n".join(out) or "புதிய செய்திகள் இல்லை."
+  except Exception as e:
+    return f"செய்திகளை எடுக்க முடியவில்லை: {e}"
 
-    final_msg = f"📊 *CALENDAR + NEWS: VOLATILITY & BOTTOM LINE*\n\n{analysis}"
-    send_telegram_alert(final_msg)
-    print("Deep Analysis Alert Sent!")
+
+def build_prompt(market_data: str, events_data: str, news_data: str) -> str:
+  today_str = datetime.now().strftime("%Y-%m-%d")
+  return f"""நீங்கள் ஒரு அனுபவமிக்க இந்திய பங்குச் சந்தை மற்றும் macro analyst. தேதி: {today_str}.
+
+கீழே உள்ள உண்மையான தரவுகளை வைத்து வர்த்தகர்களுக்கு எளிய, நேரடியான சுருக்கம் தரவும்.
+
+[LIVE / LATEST MARKET DATA - yfinance]
+{market_data}
+
+[CALENDAR EVENTS]
+{events_data}
+
+[BUSINESS NEWS HEADLINES]
+{news_data}
+
+எழுதுவதற்கான கட்டாய விதிகள்:
+1. மொழி நடை: இயல்பான, எளிமையான தமிழில் (உள்ளூர் பேச்சு நடைக்கு நெருக்கமாக, செயற்கையான/வார்த்தைக்கு வார்த்தை மொழிபெயர்ப்பு இல்லாமல்) எழுதுங்கள்.
+2. Technical terms: எல்லா market / trading technical terms-க்கும் தமிழ் வார்த்தையை முதலில் சொல்லி, பக்கத்தில் அடைப்புக்குறிக்குள் `()` ஆங்கிலத்தில் எழுதுங்கள். உதாரணம்: விலைக் கணிப்பு (implied volatility), வட்டி விகித முடிவு (interest rate decision), ஆதரவு நிலை (support), எதிர்ப்பு நிலை (resistance), நிறுத்த இழப்பு (stop-loss), இலாப நட்ட விகிதம் (risk-reward).
+3. தவறான எண்கள் / யூகங்கள் கூடாது: மேலே [LIVE / LATEST MARKET DATA] பகுதியில் கொடுத்த எண்களை மட்டுமே அடிப்படையாகக் கொள்ளுங்கள். தெரியாத புது விலை அளவுகளை நீங்களாகக் கற்பனை செய்து எழுதாதீர்கள்.
+4. அலகுகள் (Units): இந்தியச் சந்தை (Nifty, Bank Nifty) நிறுத்த இழப்பு (stop-loss) மற்றும் இலக்குகளுக்கு `pips` என்று எழுதாமல் `points` அல்லது `%` என்று மட்டும் எழுதுங்கள்.
+5. சுருக்கம் (Concise): இழுக்காமல், முக்கியமான விஷயங்களை மட்டும் சுருக்கமாகவும் தெளிவாகவும் சொல்லுங்கள்.
+
+கீழ்க்கண்ட 4 தலைப்புகளில் மட்டும் பதிலளியுங்கள்:
+1. முக்கிய நிகழ்வுகள் & சந்தை நிலை
+2. நிகழ்வுக்கு முன் / பின் நகர்வு (Pre & Post Event)
+3. கவனிக்க வேண்டிய துறைகள் (Sectors)
+4. இறுதி முடிவு (Bottom Line) — இதில் Intraday மற்றும் Swing அணுகுமுறை, ஆபத்து எச்சரிக்கை (risk warning) ஆகியவற்றைச் சுருக்கமாகச் சொல்லுங்கள்.
+"""
+
+
+def analyse_with_groq(prompt: str) -> str:
+  if not GROQ_API_KEY:
+    return "GROQ_API_KEY அமைக்கப்படவில்லை."
+
+  url = "https://api.groq.com/openai/v1/chat/completions"
+  headers = {
+      "Authorization": f"Bearer {GROQ_API_KEY}",
+      "Content-Type": "application/json",
+  }
+  payload = {
+      "model": GROQ_MODEL,
+      "messages": [
+          {
+              "role": "system",
+              "content": (
+                  "நீங்கள் எளிய தமிழில் தெளிவாகவும் சுருக்கமாகவும் பதில் சொல்லும்"
+                  " சந்தை ஆய்வாளர். Technical terms-ஐ () குறியீட்டுக்குள்"
+                  " ஆங்கிலத்தில் குறிப்பிடுங்கள்."
+              ),
+          },
+          {"role": "user", "content": prompt},
+      ],
+      "temperature": 0.3,
+  }
+  resp = requests.post(url, headers=headers, json=payload, timeout=30)
+  resp.raise_for_status()
+  result = resp.json()
+  return result["choices"][0]["message"]["content"].strip()
+
+
+def main():
+  market_data = fetch_market_snapshot()
+  events_data = fetch_ics_events(ICS_URL)
+  news_data = fetch_news_headlines(NEWS_API_KEY)
+
+  prompt = build_prompt(market_data, events_data, news_data)
+  analysis = analyse_with_groq(prompt)
+
+  print("=== MARKET SNAPSHOT ===")
+  print(market_data)
+  print("\n=== ANALYSIS ===")
+  print(analysis)
 
 
 if __name__ == "__main__":
-    run_deep_calendar_analysis()
+  main()
