@@ -69,12 +69,16 @@ def analyze_event_impact(event_title, event_date):
         hist = ticker.history(start=start, end=end)
         
         if hist.empty:
-            return "⚠️ தரவு இல்லை"
+            return None  # தரவு இல்லை என்றால் None திருப்பு
         
         event_day = hist[hist.index.strftime("%Y-%m-%d") == event_date]
+        if event_day.empty:
+            return None  # நிகழ்வு தேதி தரவில் இல்லை
+        
         pre_days = hist[hist.index < event_day.index[0]]
         post_days = hist[hist.index > event_day.index[0]]
         
+        # 👇 தரவு இல்லாதபோது 0 என்று எடுத்துக்கொள்ளவும்
         pre_change = ((pre_days['Close'].iloc[-1] - pre_days['Close'].iloc[0]) / pre_days['Close'].iloc[0]) * 100 if len(pre_days) > 0 else 0
         post_change = ((post_days['Close'].iloc[-1] - post_days['Close'].iloc[0]) / post_days['Close'].iloc[0]) * 100 if len(post_days) > 0 else 0
         
@@ -85,7 +89,7 @@ def analyze_event_impact(event_title, event_date):
         Pre-event 5-day Nifty change: {pre_change:.2f}%
         Post-event 5-day Nifty change: {post_change:.2f}%
         
-        Write a short analysis in TAMIL (under 100 words):
+        Write a short analysis in TAMIL (under 50 words):
         1. Pre-event drift?
         2. Post-event reaction?
         3. Bottom line for a trader?
@@ -93,11 +97,12 @@ def analyze_event_impact(event_title, event_date):
         """
         chat_completion = client.chat.completions.create(
             messages=[{"role": "user", "content": prompt}],
-            model="openai/gpt-oss-20b", temperature=0.4, max_tokens=500
+            model="openai/gpt-oss-20b", temperature=0.4, max_tokens=300
         )
         return chat_completion.choices[0].message.content
     except Exception as e:
-        return f"⚠️ AI எரர்: {e}"
+        print(f"⚠️ Analysis error for {event_title}: {e}")
+        return None
 
 def run_event_analysis():
     print("Fetching upcoming events from Calendar...")
@@ -109,15 +114,26 @@ def run_event_analysis():
         return
 
     print(f"Found {len(events)} events. Analyzing...")
+    
+    # 👇 அனைத்து பகுப்பாய்வுகளையும் ஒரே லிஸ்ட்டில் சேமிக்கிறோம்
+    all_analyses = []
+    
     for event in events:
         title = event.get('summary', 'Economic Event')
         start = event['start'].get('dateTime', event['start'].get('date'))
         event_date = start[:10]
         
         analysis = analyze_event_impact(title, event_date)
-        final_msg = f"📊 **{title} ({event_date}) - Impact Analysis**\n\n{analysis}"
+        if analysis:
+            all_analyses.append(f"📊 **{title} ({event_date})**\n{analysis}")
+        else:
+            all_analyses.append(f"📊 **{title} ({event_date})**\n⚠️ தரவு இல்லை அல்லது பகுப்பாய்வு செய்ய முடியவில்லை.")
+    
+    # 👇 அனைத்தையும் ஒரே மெசேஜாக இணைத்து அனுப்புகிறோம்
+    if all_analyses:
+        final_msg = "📅 **வரவிருக்கும் பொருளாதார நிகழ்வுகள் - பகுப்பாய்வு**\n\n" + "\n\n---\n\n".join(all_analyses)
         send_telegram_message(final_msg)
-        print(f"Analysis sent for {title}")
+        print("Compiled analysis sent!")
 
 if __name__ == "__main__":
     run_event_analysis()
