@@ -184,5 +184,17 @@
     "impact": "Medium",
     "description": "Company: Mastek Limited | Purpose: Financial Results",
     "date": "2027-01-22"
+  },
+  {
+    "title": "Initial Jobless Claims",
+    "date": "2026-12-17",
+    "impact": "High",
+    "description": "Country: US | Forecast: None | Previous: None"
+  },
+  {
+    "title": "Initial Jobless Claims",
+    "date": "2026-12-24",
+    "impact": "High",
+    "description": "Country: US | Forecast: 184 | Previous: 181"
   }
 ]
