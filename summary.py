@@ -39,31 +39,36 @@ def setup_db():
         conn.commit()
 
 
-def send_telegram_alert(message):
-    bot_token = os.environ.get("BOT_TOKEN")
-    chat_id = os.environ.get("CHAT_ID")
-    if not bot_token or not chat_id:
-        print("Telegram Error: BOT_TOKEN or CHAT_ID is missing")
-        return
-
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    chunks = (
-        [message[i : i + 4000] for i in range(0, len(message), 4000)]
-        if len(message) > 4000
-        else [message]
-    )
-
-    for msg in chunks:
-        try:
-            payload = {"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"}
-            response = requests.post(url, json=payload, timeout=30)
-            if response.status_code == 400:
-                payload.pop("parse_mode", None)
-                response = requests.post(url, json=payload, timeout=30)
-            response.raise_for_status()
-        except Exception as exc:
-            print("Telegram Error:", exc)
-
+def split_message_smart(text, max_len=3800):
+    """Telegram செய்தியை புத்திசாலித்தனமாகப் பிரிக்கவும்: பத்தி → வரி → இடைவெளி → கடைசி வழி எழுத்து"""
+    if len(text) <= max_len:
+        return [text]
+    chunks = []
+    remaining = text
+    while len(remaining) > max_len:
+        chunk = remaining[:max_len]
+        # 1. பத்தி எல்லை (இரட்டை வரி)
+        pos = chunk.rfind("\n\n")
+        if pos > max_len * 0.5:
+            pos += 2
+        else:
+            # 2. வரி எல்லை
+            pos = chunk.rfind("\n")
+            if pos > max_len * 0.5:
+                pos += 1
+            else:
+                # 3. இடைவெளி எல்லை
+                pos = chunk.rfind(" ")
+                if pos > max_len * 0.5:
+                    pos += 1
+                else:
+                    # 4. கடைசி வழி: எழுத்து எண்ணிக்கையில் வெட்டவும்
+                    pos = max_len
+        chunks.append(remaining[:pos].rstrip())
+        remaining = remaining[pos:].lstrip()
+    if remaining:
+        chunks.append(remaining)
+    return chunks
 
 def save_headlines_to_db(items, existing_headlines, now_utc_str):
     inserted_count = 0
@@ -80,6 +85,28 @@ def save_headlines_to_db(items, existing_headlines, now_utc_str):
         conn.commit()
     return inserted_count
 
+def send_telegram_alert(message):
+    bot_token = os.environ.get("BOT_TOKEN")
+    chat_id = os.environ.get("CHAT_ID")
+    if not bot_token or not chat_id:
+        print("Telegram Error: BOT_TOKEN or CHAT_ID is missing")
+        return
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    chunks = split_message_smart(message, max_len=3800)
+
+    for i, msg in enumerate(chunks, 1):
+        try:
+            payload = {"chat_id": chat_id, "text": msg, "parse_mode": "Markdown"}
+            response = requests.post(url, json=payload, timeout=30)
+            if response.status_code == 400:
+                payload.pop("parse_mode", None)
+                response = requests.post(url, json=payload, timeout=30)
+            response.raise_for_status()
+            if len(chunks) > 1:
+                print(f"Sent chunk {i}/{len(chunks)} ({len(msg)} chars)")
+        except Exception as exc:
+            print(f"Telegram Error on chunk {i}/{len(chunks)}: {exc}")
 
 async def fetch_channel_items(hours=12):
     api_id = int(os.environ.get("API_ID", 0))
