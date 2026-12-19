@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import os
+import re
 import sqlite3
 import time
 from groq import APIError, Groq, RateLimitError
@@ -18,6 +19,9 @@ GROQ_MODELS = [
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-20b",
 ]
+
+# ஆங்கிலம் கலப்பு சரிபார்ப்பு: ஆங்கில எழுத்துகளின் விகிதம் இதை விட அதிகமாக இருந்தால் மீண்டும் உருவாக்கவும்
+MAX_LATIN_RATIO = 0.30
 
 
 def setup_db():
@@ -186,42 +190,38 @@ def get_recent_news():
     return "\n".join(lines)[:5000]
 
 
-def summarize_with_ai(news_text):
-    if not news_text or not news_text.strip():
-        return "😴 கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
+def latin_ratio(text):
+    """உரையில் ஆங்கில எழுத்துகளின் விகிதத்தைக் கணக்கிடவும்"""
+    letters = [ch for ch in text if ch.isalpha()]
+    if not letters:
+        return 0.0
+    latin = sum(1 for ch in letters if ch.isascii())
+    return latin / len(letters)
 
+
+def call_groq_with_fallback(messages, max_tokens=900, temperature=0.4):
+    """Groq அழைப்பு: மாதிரி சுழற்சி + exponential backoff"""
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
-        return "❌ AI Error: GROQ_API_KEY is missing"
+        return None, "❌ AI Error: GROQ_API_KEY is missing"
 
     client = Groq(api_key=api_key)
-    prompt = f"""நீ ஒரு எளிய நிதி செய்தி தொகுப்பாளர். கொடுக்கப்பட்ட செய்தித் தலைப்புகளை மட்டும் பயன்படுத்தி எளிய தமிழில் சுருக்கம் தாருங்கள்.
-1. ஒரே மாதிரியான செய்திகளை (duplicate) நீக்கவும்.
-2. செய்திகளைக் கீழ்க்கண்ட மூன்று பிரிவுகளில் வகைப்படுத்தவும்:
-   - 🟢 நல்லது (GOOD)
-   - 🟡 சாதாரணம் / கவனம் (MODERATE)
-   - 🔴 எச்சரிக்கை (DANGER)
-3. ஒவ்வொரு பிரிவிலும் மிகச் சுருக்கமாக (1 அல்லது 2 புள்ளிகளில்) எளிய தமிழில் எழுதவும். புதிதாக எந்தத் தகவலையும் கற்பனையாகச் சேர்க்க வேண்டாம்.
 
-செய்திகள் பட்டியல்:
-{news_text}"""
-
-    messages = [{"role": "user", "content": prompt}]
-
-    for model_name in GROQ_MODELS:
+    for attempt, model_name in enumerate(GROQ_MODELS):
         try:
             result = client.chat.completions.create(
                 messages=messages,
                 model=model_name,
-                temperature=0.5,
-                max_tokens=1800,
+                temperature=temperature,
+                max_tokens=max_tokens,
             )
             content = result.choices[0].message.content
             if content and content.strip():
-                return content.strip()
+                return content.strip(), None
         except RateLimitError:
-            print(f"⚠️ 429 TPM Limit on {model_name}, switching to next model...")
-            time.sleep(2)
+            wait = min(2 ** attempt, 30)
+            print(f"⚠️ 429 TPM Limit on {model_name}, waiting {wait}s...")
+            time.sleep(wait)
             continue
         except APIError as exc:
             print(f"⚠️ API Error on {model_name}: {exc}")
@@ -230,21 +230,115 @@ def summarize_with_ai(news_text):
             print(f"⚠️ Error on {model_name}: {exc}")
             continue
 
+    # கடைசி முயற்சி
     time.sleep(6)
     try:
         result = client.chat.completions.create(
             messages=messages,
             model=GROQ_MODELS[-1],
-            temperature=0.5,
-            max_tokens=1800,
+            temperature=temperature,
+            max_tokens=max_tokens,
         )
         content = result.choices[0].message.content
         if content and content.strip():
-            return content.strip()
+            return content.strip(), None
     except Exception as exc:
-        return f"❌ AI Error: {exc}"
+        return None, f"❌ AI Error: {exc}"
 
-    return "❌ AI Error: அனைத்து மாடல்களின் TPM வரம்பும் தற்காலிகமாக நிறைந்துள்ளது."
+    return None, "❌ AI Error: அனைத்து மாடல்களின் TPM வரம்பும் தற்காலிகமாக நிறைந்துள்ளது."
+
+
+def translate_news_to_tamil(news_text):
+    """படி 1: ஆங்கிலம்/இந்தி செய்தி தலைப்புகளை இயல்பான பேச்சுவழக்கு தமிழாக மொழிபெயர்க்கவும்"""
+    prompt = f"""Translate the following news headlines into natural, conversational Tamil.
+
+The headlines may be in English or Hindi. Detect the source language automatically and translate from that language into Tamil.
+
+STRICT LANGUAGE RULES:
+- Use natural Tamil clause flow (Subject-Object-Verb). Avoid Hindi-influenced word order.
+- Prefer common spoken Tamil words over bookish/literary equivalents.
+- Keep common English nouns (Nifty, Sensex, RBI, SEBI) in English only when unavoidable.
+- Do NOT add any information that is not in the original headlines.
+- Output ONLY the Tamil translation, one headline per line, no explanations.
+- If a headline is already in Tamil, keep it as is.
+
+Headlines:
+{news_text}"""
+
+    messages = [{"role": "user", "content": prompt}]
+    content, error = call_groq_with_fallback(messages, max_tokens=1200, temperature=0.3)
+    if error:
+        return None, error
+
+    if latin_ratio(content) > MAX_LATIN_RATIO:
+        print(f"⚠️ Latin ratio too high ({latin_ratio(content):.2f}), retrying translation...")
+        retry_messages = [
+            {"role": "user", "content": prompt + "\n\nIMPORTANT: The previous attempt had too much English. Use Tamil script for almost all words."}
+        ]
+        content2, error2 = call_groq_with_fallback(retry_messages, max_tokens=1200, temperature=0.2)
+        if content2 and latin_ratio(content2) <= MAX_LATIN_RATIO:
+            return content2, None
+        if content2:
+            return content2, None
+
+    return content, None
+
+
+def summarize_tamil_news(tamil_news):
+    """படி 2: தமிழ் செய்திகளைச் சுருக்கி மூன்று பிரிவுகளாக வகைப்படுத்தவும்"""
+    prompt = f"""நீ ஒரு எளிய நிதி செய்தி தொகுப்பாளர். கீழே உள்ள தமிழ் செய்திகளை மட்டும் பயன்படுத்தி சுருக்கம் தாருங்கள்.
+இந்தச் செய்திகள் ஆங்கிலம் அல்லது இந்தியிலிருந்து தமிழுக்கு மொழிபெயர்க்கப்பட்டவை.
+
+மொழி விதிகள் (மிக முக்கியம்):
+- இயல்பான தமிழ் தொடர் அமைப்பைப் பயன்படுத்தவும். இந்தி செல்வாக்கு கொண்ட வாக்கிய அமைப்பைத் தவிர்க்கவும்.
+- பொதுவான பேச்சுவழக்கு தமிழ் சொற்களைப் பயன்படுத்தவும், புத்தகத் தமிழ் சொற்களைப் பயன்படுத்த வேண்டாம்.
+- தேவையற்ற ஆங்கிலம் கலப்பைத் தவிர்க்கவும். ஆங்கில சொற்கள் தவிர்க்க முடியாதபோது மட்டுமே பயன்படுத்தவும்.
+- ஒவ்வொரு வாக்கியமும் குறுகியதாக, பேசுவது போல் இருக்கட்டும்.
+
+பணிகள்:
+1. ஒரே மாதிரியான செய்திகளை (duplicate) நீக்கவும்.
+2. செய்திகளைக் கீழ்க்கண்ட மூன்று பிரிவுகளில் வகைப்படுத்தவும்:
+   - 🟢 நல்லது (GOOD)
+   - 🟡 சாதாரணம் / கவனம் (MODERATE)
+   - 🔴 எச்சரிக்கை (DANGER)
+3. ஒவ்வொரு பிரிவிலும் மிகச் சுருக்கமாக (1 அல்லது 2 புள்ளிகளில்) எழுதவும். புதிதாக எந்தத் தகவலையும் கற்பனையாகச் சேர்க்க வேண்டாம்.
+
+தமிழ் செய்திகள்:
+{tamil_news}"""
+
+    messages = [{"role": "user", "content": prompt}]
+    content, error = call_groq_with_fallback(messages, max_tokens=900, temperature=0.4)
+    if error:
+        return None, error
+
+    if latin_ratio(content) > MAX_LATIN_RATIO:
+        print(f"⚠️ Summary Latin ratio too high ({latin_ratio(content):.2f}), retrying...")
+        retry_messages = [
+            {"role": "user", "content": prompt + "\n\nIMPORTANT: Use Tamil script for almost all words. Avoid English words except unavoidable proper nouns."}
+        ]
+        content2, error2 = call_groq_with_fallback(retry_messages, max_tokens=900, temperature=0.3)
+        if content2:
+            return content2, None
+
+    return content, None
+
+def summarize_with_ai(news_text):
+    if not news_text or not news_text.strip():
+        return "😴 கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
+
+    # படி 1: தமிழுக்கு மொழிபெயர்ப்பு
+    print("Step 1: Translating headlines to colloquial Tamil...")
+    tamil_news, error = translate_news_to_tamil(news_text)
+    if error:
+        return error
+
+    # படி 2: தமிழ் செய்திகளைச் சுருக்கம்
+    print("Step 2: Summarizing Tamil news...")
+    summary, error = summarize_tamil_news(tamil_news)
+    if error:
+        return error
+
+    return summary
 
 
 def run_summary():
@@ -258,7 +352,7 @@ def run_summary():
         print("No news to summarize.")
         return
 
-    print("AI is Summarizing...")
+    print("AI is Translating and Summarizing...")
     summary = summarize_with_ai(news_text)
 
     if (
