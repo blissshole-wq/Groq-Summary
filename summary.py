@@ -13,15 +13,13 @@ import config
 
 DB_PATH = os.environ.get("NEWS_DB_PATH", "news_database.db")
 
-# உங்கள் கணக்கில் அனுமதிக்கப்பட்ட 8K TPM மாடல்கள் (Fallback வரிசை)
 GROQ_MODELS = [
     "openai/gpt-oss-120b",
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-20b",
 ]
 
-# ஆங்கிலம் கலப்பு சரிபார்ப்பு: ஆங்கில எழுத்துகளின் விகிதம் இதை விட அதிகமாக இருந்தால் மீண்டும் உருவாக்கவும்
-MAX_LATIN_RATIO = 0.30
+MAX_LATIN_RATIO = 0.35
 
 
 def setup_db():
@@ -40,29 +38,25 @@ def setup_db():
 
 
 def split_message_smart(text, max_len=3800):
-    """Telegram செய்தியை புத்திசாலித்தனமாகப் பிரிக்கவும்: பத்தி → வரி → இடைவெளி → கடைசி வழி எழுத்து"""
+    """Telegram செய்தியை புத்திசாலித்தனமாகப் பிரிக்கவும்: பத்தி → வரி → இடைவெளி → கடைசி வழி"""
     if len(text) <= max_len:
         return [text]
     chunks = []
     remaining = text
     while len(remaining) > max_len:
         chunk = remaining[:max_len]
-        # 1. பத்தி எல்லை (இரட்டை வரி)
         pos = chunk.rfind("\n\n")
         if pos > max_len * 0.5:
             pos += 2
         else:
-            # 2. வரி எல்லை
             pos = chunk.rfind("\n")
             if pos > max_len * 0.5:
                 pos += 1
             else:
-                # 3. இடைவெளி எல்லை
                 pos = chunk.rfind(" ")
                 if pos > max_len * 0.5:
                     pos += 1
                 else:
-                    # 4. கடைசி வழி: எழுத்து எண்ணிக்கையில் வெட்டவும்
                     pos = max_len
         chunks.append(remaining[:pos].rstrip())
         remaining = remaining[pos:].lstrip()
@@ -70,20 +64,6 @@ def split_message_smart(text, max_len=3800):
         chunks.append(remaining)
     return chunks
 
-def save_headlines_to_db(items, existing_headlines, now_utc_str):
-    inserted_count = 0
-    with sqlite3.connect(DB_PATH) as conn:
-        for headline, source in items:
-            clean_text = " ".join((headline or "").strip().split())[:220]
-            if clean_text and clean_text not in existing_headlines:
-                conn.execute(
-                    "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
-                    (clean_text, str(source or "Unknown"), now_utc_str),
-                )
-                existing_headlines.add(clean_text)
-                inserted_count += 1
-        conn.commit()
-    return inserted_count
 
 def send_telegram_alert(message):
     bot_token = os.environ.get("BOT_TOKEN")
@@ -107,6 +87,23 @@ def send_telegram_alert(message):
                 print(f"Sent chunk {i}/{len(chunks)} ({len(msg)} chars)")
         except Exception as exc:
             print(f"Telegram Error on chunk {i}/{len(chunks)}: {exc}")
+
+
+def save_headlines_to_db(items, existing_headlines, now_utc_str):
+    inserted_count = 0
+    with sqlite3.connect(DB_PATH) as conn:
+        for headline, source in items:
+            clean_text = " ".join((headline or "").strip().split())[:220]
+            if clean_text and clean_text not in existing_headlines:
+                conn.execute(
+                    "INSERT INTO news (headline, source, time_added) VALUES (?, ?, ?)",
+                    (clean_text, str(source or "Unknown"), now_utc_str),
+                )
+                existing_headlines.add(clean_text)
+                inserted_count += 1
+        conn.commit()
+    return inserted_count
+
 
 async def fetch_channel_items(hours=12):
     api_id = int(os.environ.get("API_ID", 0))
@@ -196,16 +193,12 @@ def collect_all_news(hours=12):
 
     added_channels = save_headlines_to_db(channel_items, existing_headlines, now_utc_str)
     added_api = save_headlines_to_db(api_items, existing_headlines, now_utc_str)
-    print(
-        f"Saved new headlines -> Channels: {added_channels}, NewsAPI: {added_api}."
-    )
+    print(f"Saved new headlines -> Channels: {added_channels}, NewsAPI: {added_api}.")
 
 
 def get_recent_news():
     setup_db()
-    time_limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(
-        hours=12
-    )
+    time_limit = datetime.datetime.now(datetime.timezone.utc) - datetime.timedelta(hours=12)
 
     with sqlite3.connect(DB_PATH) as conn:
         rows = conn.execute(
@@ -218,7 +211,6 @@ def get_recent_news():
 
 
 def latin_ratio(text):
-    """உரையில் ஆங்கில எழுத்துகளின் விகிதத்தைக் கணக்கிடவும்"""
     letters = [ch for ch in text if ch.isalpha()]
     if not letters:
         return 0.0
@@ -227,7 +219,6 @@ def latin_ratio(text):
 
 
 def call_groq_with_fallback(messages, max_tokens=900, temperature=0.4):
-    """Groq அழைப்பு: மாதிரி சுழற்சி + exponential backoff"""
     api_key = os.environ.get("GROQ_API_KEY")
     if not api_key:
         return None, "❌ AI Error: GROQ_API_KEY is missing"
@@ -257,7 +248,6 @@ def call_groq_with_fallback(messages, max_tokens=900, temperature=0.4):
             print(f"⚠️ Error on {model_name}: {exc}")
             continue
 
-    # கடைசி முயற்சி
     time.sleep(6)
     try:
         result = client.chat.completions.create(
@@ -276,7 +266,7 @@ def call_groq_with_fallback(messages, max_tokens=900, temperature=0.4):
 
 
 def translate_news_to_tamil(news_text):
-    """படி 1: ஆங்கிலம்/இந்தி செய்தி தலைப்புகளை இயல்பான பேச்சுவழக்கு தமிழாக மொழிபெயர்க்கவும்"""
+    """படி 1: ஆங்கிலம்/இந்தி செய்திகளை இயல்பான பேச்சுவழக்கு தமிழாக மொழிபெயர்க்கவும்"""
     prompt = f"""Translate the following news headlines into natural, conversational Tamil.
 
 The headlines may be in English or Hindi. Detect the source language automatically and translate from that language into Tamil.
@@ -288,6 +278,7 @@ STRICT LANGUAGE RULES:
 - Do NOT add any information that is not in the original headlines.
 - Output ONLY the Tamil translation, one headline per line, no explanations.
 - If a headline is already in Tamil, keep it as is.
+- For company names, keep the English name and add the NSE/BSE symbol in brackets if known (e.g., "Akums Drugs (AKUMS)").
 
 Headlines:
 {news_text}"""
@@ -312,7 +303,7 @@ Headlines:
 
 
 def summarize_tamil_news(tamil_news):
-    """படி 2: தமிழ் செய்திகளைச் சுருக்கி மூன்று பிரிவுகளாக வகைப்படுத்தவும்"""
+    """படி 2: தமிழ் செய்திகளைச் சுருக்கி, மூன்று பிரிவுகளாக வகைப்படுத்தி, இறுதியில் ஒட்டுமொத்த மறுவரையறை சேர்க்கவும்"""
     prompt = f"""நீ ஒரு எளிய நிதி செய்தி தொகுப்பாளர். கீழே உள்ள தமிழ் செய்திகளை மட்டும் பயன்படுத்தி சுருக்கம் தாருங்கள்.
 இந்தச் செய்திகள் ஆங்கிலம் அல்லது இந்தியிலிருந்து தமிழுக்கு மொழிபெயர்க்கப்பட்டவை.
 
@@ -321,6 +312,7 @@ def summarize_tamil_news(tamil_news):
 - பொதுவான பேச்சுவழக்கு தமிழ் சொற்களைப் பயன்படுத்தவும், புத்தகத் தமிழ் சொற்களைப் பயன்படுத்த வேண்டாம்.
 - தேவையற்ற ஆங்கிலம் கலப்பைத் தவிர்க்கவும். ஆங்கில சொற்கள் தவிர்க்க முடியாதபோது மட்டுமே பயன்படுத்தவும்.
 - ஒவ்வொரு வாக்கியமும் குறுகியதாக, பேசுவது போல் இருக்கட்டும்.
+- "மகன் நிறுவனம்", "மகள் நிறுவனம்" போன்ற தவறான மொழிபெயர்ப்புகளைப் பயன்படுத்த வேண்டாம். "துணை நிறுவனம்" (subsidiary) என்ற சொல்லைப் பயன்படுத்தவும்.
 
 பணிகள்:
 1. ஒரே மாதிரியான செய்திகளை (duplicate) நீக்கவும்.
@@ -329,6 +321,11 @@ def summarize_tamil_news(tamil_news):
    - 🟡 சாதாரணம் / கவனம் (MODERATE)
    - 🔴 எச்சரிக்கை (DANGER)
 3. ஒவ்வொரு பிரிவிலும் மிகச் சுருக்கமாக (1 அல்லது 2 புள்ளிகளில்) எழுதவும். புதிதாக எந்தத் தகவலையும் கற்பனையாகச் சேர்க்க வேண்டாம்.
+
+முக்கியம்: சுருக்கத்தின் இறுதியில் கட்டாயம் "ஒட்டுமொத்த மறுவரையறை" என்ற தலைப்பில் 2-3 வாக்கியங்கள் எழுதவும். இந்தப் பகுதியில்:
+- மேலே உள்ள செய்திகளின் ஒட்டுமொத்த போக்கை எளிய பேச்சுவழக்கு தமிழில் சொல்லவும்.
+- எந்தெந்த செய்திகள் முதலீட்டாளர்களுக்கு உண்மையில் முக்கியம், எவை வெறும் சாதாரண அறிவிப்பு என்று தெளிவாகக் குறிப்பிடவும்.
+- "இது வெறும் தகவல், வாங்குவதற்கான பரிந்துரை அல்ல" என்று ஒரு வாக்கியம் சேர்க்கவும்.
 
 தமிழ் செய்திகள்:
 {tamil_news}"""
@@ -349,17 +346,16 @@ def summarize_tamil_news(tamil_news):
 
     return content, None
 
+
 def summarize_with_ai(news_text):
     if not news_text or not news_text.strip():
         return "😴 கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
 
-    # படி 1: தமிழுக்கு மொழிபெயர்ப்பு
     print("Step 1: Translating headlines to colloquial Tamil...")
     tamil_news, error = translate_news_to_tamil(news_text)
     if error:
         return error
 
-    # படி 2: தமிழ் செய்திகளைச் சுருக்கம்
     print("Step 2: Summarizing Tamil news...")
     summary, error = summarize_tamil_news(tamil_news)
     if error:
