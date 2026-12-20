@@ -220,5 +220,17 @@
     "impact": "Medium",
     "description": "Company: UTI Asset Management Company Limited | Purpose: Financial Results/Other business matters",
     "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] NECCLTD - Bonus/Other business matters",
+    "impact": "Medium",
+    "description": "Company: North Eastern Carrying Corporation Limited | Purpose: Bonus/Other business matters",
+    "date": "2026-12-23"
+  },
+  {
+    "title": "[NSE] MILEGEARS - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Milestone Gears Limited | Purpose: Financial Results/Other business matters",
+    "date": "2026-12-30"
   }
 ]
