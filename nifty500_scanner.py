@@ -66,6 +66,41 @@ def fetch_stock_metrics(symbol: str):
         print(f"Error fetching {symbol}: {e}")
         return None
 
+def compute_technicals(symbol: str):
+    """Fetch 1y daily close and compute 50 EMA, 200 EMA, RSI(14)."""
+    try:
+        hist = yf.Ticker(f"{symbol}.NS").history(period="1y", interval="1d", auto_adjust=True)
+        if hist is None or hist.empty:
+            return None
+
+        close = hist["Close"].dropna()
+        if len(close) < 200:
+            return None  # 200 EMA-ku minimum 200 candles venum
+
+        ema_50 = close.ewm(span=50, adjust=False).mean().iloc[-1]
+        ema_200 = close.ewm(span=200, adjust=False).mean().iloc[-1]
+
+        delta = close.diff()
+        gain = delta.clip(lower=0)
+        loss = -delta.clip(upper=0)
+        avg_gain = gain.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+        avg_loss = loss.ewm(alpha=1 / 14, min_periods=14, adjust=False).mean()
+
+        rs = avg_gain / avg_loss.replace(0, float("nan"))
+        rsi = (100 - (100 / (1 + rs))).iloc[-1]
+        if pd.isna(rsi):
+            rsi = 100.0 if avg_loss.iloc[-1] == 0 else None
+
+        return {
+            "last_close": float(close.iloc[-1]),
+            "ema_50": float(ema_50),
+            "ema_200": float(ema_200),
+            "rsi_14": float(rsi) if rsi is not None else None,
+        }
+    except Exception as e:
+        print(f"Technical error for {symbol}: {e}")
+        return None
+
 
 def passes_long_term(m: dict) -> bool:
     roe = m["roe"]
@@ -91,7 +126,9 @@ def passes_swing(m: dict) -> bool:
     beta = m["beta"]
     vol = m["avg_vol"]
     is_fin = m["is_financial"]
+    tech = m.get("tech")
 
+    # Fundamental + liquidity checks
     if vol < 500000:
         return False
     if roe is not None and roe < 0.12:
@@ -100,6 +137,22 @@ def passes_swing(m: dict) -> bool:
         return False
     if beta is not None and not (0.8 <= beta <= 1.8):
         return False
+
+    # Technical checks (50 EMA, 200 EMA, RSI 14)
+    if not tech:
+        return False
+    ema_50 = tech["ema_50"]
+    ema_200 = tech["ema_200"]
+    rsi = tech["rsi_14"]
+    price = m["price"] or tech["last_close"]
+
+    if not (ema_50 > ema_200):
+        return False
+    if price < ema_50:
+        return False
+    if rsi is None or not (50 <= rsi <= 70):
+        return False
+
     return True
 
 
@@ -144,6 +197,29 @@ def _extract_symbols_from_df(df: pd.DataFrame) -> list[str]:
         if sym and sym != "SYMBOL":
             symbols.append(sym)
     return symbols
+
+swing_headers = [
+    "Symbol", "Name", "Sector", "Price",
+    "EMA 50", "EMA 200", "RSI (14)",
+    "P/B", "ROE %", "Debt/Equity", "Avg Volume", "Updated On"
+]
+
+def format_swing_row(m: dict, scan_date: str):
+    t = m["tech"]
+    return [
+        m["symbol"],
+        m["name"],
+        m["sector"],
+        round(m["price"] or t["last_close"], 2),
+        round(t["ema_50"], 2),
+        round(t["ema_200"], 2),
+        round(t["rsi_14"], 2) if t["rsi_14"] is not None else "",
+        round(m["pb"], 2) if m["pb"] is not None else "",
+        round(m["roe"] * 100, 2) if m["roe"] is not None else "",
+        round(m["de"] / 100, 2) if m["de"] is not None else "",
+        int(m["avg_vol"]),
+        scan_date,
+    ]
 
 
 def load_symbols(csv_path: str = CSV_FILE, refresh_remote: bool = True) -> list[str]:
