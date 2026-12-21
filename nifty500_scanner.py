@@ -194,7 +194,7 @@ def _extract_symbols_from_df(df: pd.DataFrame) -> list[str]:
         # .NS அல்லது தேவையற்ற இடைவெளிகளை நீக்குகிறது
         if sym.endswith(".NS"):
             sym = sym[:-3]
-        if sym and sym != "SYMBOL":
+        if sym and sym not in {"SYMBOL", "NAN", "NONE"}:
             symbols.append(sym)
     return symbols
 
@@ -289,6 +289,21 @@ def write_to_sheet(gc, tab_name: str, rows: list):
     ws.clear()
     ws.update("A1", [headers] + rows)
     print(f"✅ Wrote {len(rows)} rows to '{tab_name}'")
+
+def calculate_swing_score(data):
+    checks = {
+        "Vol>=500k": data.get("avg_volume", 0) >= 500_000,
+        "ROE>=12%": data.get("roe", 0) >= 12.0,
+        "DE<=100%": data.get("debt_to_equity", 999) <= 100.0,
+        "Beta_0.8_1.8": 0.8 <= data.get("beta", 0) <= 1.8,
+        "EMA50>200": data.get("ema50", 0) > data.get("ema200", 0),
+        "Price>EMA50": data.get("price", 0) > data.get("ema50", 0),
+        "RSI_50_70": 50 <= data.get("rsi14", 0) <= 70,
+    }
+    score = sum(checks.values())
+    failed = [k for k, v in checks.items() if not v]
+    return score, len(checks), ", ".join(failed) if failed else "None"
+
 
 
 def main():
