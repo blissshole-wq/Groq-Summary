@@ -232,5 +232,17 @@
     "impact": "Medium",
     "description": "Company: Milestone Gears Limited | Purpose: Financial Results/Other business matters",
     "date": "2026-12-30"
+  },
+  {
+    "title": "[NSE] IRCON - Dividend",
+    "impact": "Medium",
+    "description": "Company: Ircon International Limited | Purpose: Dividend",
+    "date": "2026-12-24"
+  },
+  {
+    "title": "[NSE] BIKAJI - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Bikaji Foods International Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-28"
   }
 ]
