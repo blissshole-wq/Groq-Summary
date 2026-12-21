@@ -7,6 +7,11 @@ import pandas as pd
 import yfinance as yf
 from google.oauth2.service_account import Credentials
 
+from io import StringIO
+import os
+import pandas as pd
+import requests
+
 # --- CONFIGURATION ---
 CSV_FILE = "ind_nifty500list.csv"  # Repo-la indha name-la Nifty 500 CSV vekkavum
 SPREADSHEET_ID = os.environ.get("GSHEET_ID", "").strip()
@@ -113,6 +118,84 @@ def format_row(m: dict, scan_date: str):
         int(m["avg_vol"]),
         scan_date,
     ]
+
+NSE_NIFTY500_URL = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
+
+# இணையம்/NSE block ஆனால் குறைந்தபட்சம் ஓடக்கூடிய fallback பட்டியல்
+FALLBACK_SYMBOLS = [
+    "RELIANCE", "TCS", "HDFCBANK", "ICICIBANK", "INFY",
+    "HINDUNILVR", "ITC", "SBIN", "BHARTIARTL", "LT",
+]
+
+
+def _extract_symbols_from_df(df: pd.DataFrame) -> list[str]:
+    """CSV DataFrame-இலிருந்து சுத்தமான NSE Symbol பட்டியலை எடுக்கிறது."""
+    if df is None or df.empty:
+        return []
+
+    # 'Symbol' அல்லது 'SYMBOL' column-ஐக் கண்டறிகிறது
+    col = next((c for c in df.columns if str(c).strip().lower() == "symbol"), df.columns[0])
+    symbols = []
+    for raw in df[col].dropna().unique():
+        sym = str(raw).strip().upper()
+        # .NS அல்லது தேவையற்ற இடைவெளிகளை நீக்குகிறது
+        if sym.endswith(".NS"):
+            sym = sym[:-3]
+        if sym and sym != "SYMBOL":
+            symbols.append(sym)
+    return symbols
+
+
+def load_symbols(csv_path: str = CSV_FILE, refresh_remote: bool = True) -> list[str]:
+    """
+    1. refresh_remote=True எனில் NSE-இலிருந்து சமீபத்திய CSV-ஐ auto-download செய்து
+       csv_path-இல் cache செய்கிறது (வெற்றி பெற்றால்).
+    2. Download தோல்வியடைந்தால் உள்ளூர் (local) csv_path கோப்பைப் படிக்கிறது.
+    3. அதுவும் இல்லையென்றால் FALLBACK_SYMBOLS பட்டியலைப் பயன்படுத்துகிறது.
+    """
+    headers = {
+        "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+        "Accept": "text/csv,text/plain,*/*",
+        "Referer": "https://www.niftyindices.com/",
+    }
+
+    if refresh_remote:
+        try:
+            resp = requests.get(NSE_NIFTY500_URL, headers=headers, timeout=25)
+            resp.raise_for_status()
+            text = resp.text.strip()
+
+            df = pd.read_csv(StringIO(text))
+            symbols = _extract_symbols_from_df(df)
+
+            if len(symbols) >= 100:  # முழு Nifty 500 CSV வந்ததா என உறுதி செய்கிறது
+                # அடுத்த run-களுக்கு local fallback-ஆக சேமிக்கிறது
+                parent = os.path.dirname(csv_path)
+                if parent:
+                    os.makedirs(parent, exist_ok=True)
+                with open(csv_path, "w", encoding="utf-8", newline="") as f:
+                    f.write(text)
+                print(f"✅ Auto-downloaded {len(symbols)} symbols from NSE → cached at '{csv_path}'")
+                return symbols
+            else:
+                print(f"⚠️ Unexpected NSE CSV row count ({len(symbols)}); falling back to local file.")
+        except Exception as e:
+            print(f"⚠️ NSE auto-download failed ({e}); falling back to local file.")
+
+    # Local fallback
+    if csv_path and os.path.exists(csv_path):
+        try:
+            df = pd.read_csv(csv_path)
+            symbols = _extract_symbols_from_df(df)
+            if symbols:
+                print(f"📂 Loaded {len(symbols)} symbols from local fallback '{csv_path}'")
+                return symbols
+        except Exception as e:
+            print(f"⚠️ Failed reading local CSV '{csv_path}': {e}")
+
+    # Final safety fallback
+    print(f"⚠️ Using built-in FALLBACK_SYMBOLS ({len(FALLBACK_SYMBOLS)} stocks).")
+    return list(FALLBACK_SYMBOLS)
 
 
 def write_to_sheet(gc, tab_name: str, rows: list):
