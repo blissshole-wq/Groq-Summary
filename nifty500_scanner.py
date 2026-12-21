@@ -16,7 +16,7 @@ SPREADSHEET_ID = os.environ.get("GSHEET_ID", "").strip()
 GCP_SA_KEY = os.environ.get("GCP_SA_KEY", "").strip()
 
 # Strict precision mode: 0 rows vandhaalum noise varaadhu
-LT_MIN_SCORE = 4       # 4/4 mandatory
+LT_MIN_SCORE = 7       # 4/4 mandatory
 SWING_MIN_SCORE = 7    # 7/7 mandatory
 MAX_PICKS_PER_TAB = 30 # None koduthaa all strict matches varum
 
@@ -192,14 +192,23 @@ def evaluate_long_term(m: dict) -> tuple[int, int, str]:
     pb = m["pb"]
     peg = m["peg"]
     de = m["de"]
+    div_yield = m["div_yield"]
     is_fin = m["is_financial"]
+    tech = m.get("tech") or {}
 
-    pb_limit = 3.0 if is_fin else 5.0
+    ema_200 = tech.get("ema_200")
+    rsi = tech.get("rsi_14")
+    price = m["price"] or tech.get("last_close") or 0
+
+    pb_limit = 2.5 if is_fin else 4.0
     checks = {
-        "ROE>=15%": (roe is not None) and (roe >= 0.15),
+        "ROE>=18%": (roe is not None) and (roe >= 0.18),
         f"PB<={pb_limit}": (pb is not None) and (0 < pb <= pb_limit),
-        "DE<=50%": True if is_fin else ((de is not None) and (de <= 50)),
-        "PEG_0_1.5": (peg is not None) and (0 < peg <= 1.5),
+        "DE<=30%": True if is_fin else ((de is not None) and (de <= 30)),
+        "PEG_0_1.2": (peg is not None) and (0 < peg <= 1.2),
+        "Div>=0.5%": (div_yield is not None) and (div_yield >= 0.005),
+        "Price>EMA200": (ema_200 is not None) and (price > ema_200),
+        "RSI_40_65": (rsi is not None) and (40 <= rsi <= 65),  # Avoid overbought entries
     }
     passed = sum(checks.values())
     failed = [k for k, ok in checks.items() if not ok]
