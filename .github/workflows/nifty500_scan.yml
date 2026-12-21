@@ -1,0 +1,31 @@
+name: Nifty 500 Fundamental Scanner
+
+on:
+  schedule:
+    # Weekly Sunday 8:00 PM IST (14:30 UTC)
+    - cron: '30 14 * * 0'
+  workflow_dispatch: # Manual-aa run panna button
+
+jobs:
+  scan-and-sync:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Install dependencies
+        run: |
+          pip install --upgrade pip
+          pip install yfinance pandas gspread google-auth
+
+      - name: Run Nifty 500 Scanner
+        env:
+          GSHEET_ID: ${{ secrets.GSHEET_ID }}
+          GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+        run: python nifty500_scanner.py
