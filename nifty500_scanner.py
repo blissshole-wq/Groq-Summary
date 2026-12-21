@@ -15,8 +15,10 @@ CSV_FILE = "ind_nifty500list.csv"
 SPREADSHEET_ID = os.environ.get("GSHEET_ID", "").strip()
 GCP_SA_KEY = os.environ.get("GCP_SA_KEY", "").strip()
 
-SWING_MIN_SCORE = 5   # 7-இல் குறைந்தது 5 நிபந்தனைகள் pass ஆனால் Swing_Picks-இல் வரும்
-LT_MIN_SCORE = 3      # 4-இல் குறைந்தது 3 நிபந்தனைகள் pass ஆனால் LongTerm_Picks-இல் வரும்
+# Strict precision mode: 0 rows vandhaalum noise varaadhu
+LT_MIN_SCORE = 4       # 4/4 mandatory
+SWING_MIN_SCORE = 7    # 7/7 mandatory
+MAX_PICKS_PER_TAB = 30 # None koduthaa all strict matches varum
 
 NSE_NIFTY500_URL = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
 
@@ -30,6 +32,26 @@ SCOPES = [
     "https://www.googleapis.com/auth/drive",
 ]
 
+HEADERS = [
+    "Symbol",        # A
+    "Name",          # B
+    "Sector",        # C
+    "Price",         # D
+    "Avg Volume",    # E
+    "EMA 50",        # F
+    "EMA 200",       # G
+    "RSI (14)",      # H
+    "P/B",           # I
+    "PEG",           # J
+    "Dividend %",    # K
+    "Beta",          # L
+    "ROE %",         # M
+    "Debt/Equity",   # N
+    "Score",         # O
+    "Failed_Checks", # P
+    "Updated On",    # Q
+]
+
 
 def get_gspread_client():
     creds_dict = json.loads(GCP_SA_KEY)
@@ -38,7 +60,6 @@ def get_gspread_client():
 
 
 def _extract_symbols_from_df(df: pd.DataFrame) -> list[str]:
-    """CSV DataFrame-இலிருந்து சுத்தமான NSE Symbol பட்டியலை எடுக்கிறது."""
     if df is None or df.empty:
         return []
 
@@ -58,7 +79,6 @@ def _extract_symbols_from_df(df: pd.DataFrame) -> list[str]:
 
 
 def load_symbols(csv_path: str = CSV_FILE, refresh_remote: bool = True) -> list[str]:
-    """NSE-இலிருந்து auto-download செய்து cache செய்கிறது; தோல்வியடைந்தால் local/fallback."""
     headers = {
         "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
         "Accept": "text/csv,text/plain,*/*",
@@ -105,7 +125,8 @@ def fetch_stock_metrics(symbol: str):
         ticker = yf.Ticker(f"{symbol}.NS")
         info = ticker.info or {}
 
-        if not info or ("regularMarketPrice" not in info and "currentPrice" not in info):
+        price = info.get("currentPrice") or info.get("regularMarketPrice")
+        if not info or price is None:
             return None
 
         sector = info.get("sector", "") or ""
@@ -116,7 +137,7 @@ def fetch_stock_metrics(symbol: str):
             "name": info.get("shortName", symbol),
             "sector": sector,
             "is_financial": is_financial,
-            "price": info.get("currentPrice") or info.get("regularMarketPrice") or 0,
+            "price": float(price),
             "roe": info.get("returnOnEquity"),       # Decimal: 0.15 = 15%
             "pb": info.get("priceToBook"),
             "peg": info.get("pegRatio"),
@@ -124,7 +145,6 @@ def fetch_stock_metrics(symbol: str):
             "div_yield": info.get("dividendYield"),  # Decimal: 0.01 = 1%
             "beta": info.get("beta"),
             "avg_vol": info.get("averageVolume") or 0,
-            "market_cap": info.get("marketCap") or 0,
             "tech": None,
         }
     except Exception as e:
@@ -133,7 +153,6 @@ def fetch_stock_metrics(symbol: str):
 
 
 def compute_technicals(symbol: str):
-    """Fetch 1y daily close and compute 50 EMA, 200 EMA, RSI(14)."""
     try:
         hist = yf.Ticker(f"{symbol}.NS").history(period="1y", interval="1d", auto_adjust=True)
         if hist is None or hist.empty:
@@ -168,29 +187,30 @@ def compute_technicals(symbol: str):
         return None
 
 
-def calculate_lt_score(m: dict) -> tuple[int, int, str]:
+def evaluate_long_term(m: dict) -> tuple[int, int, str]:
     roe = m["roe"]
     pb = m["pb"]
     peg = m["peg"]
     de = m["de"]
     is_fin = m["is_financial"]
 
+    pb_limit = 3.0 if is_fin else 5.0
     checks = {
-        "ROE>=15%": roe is not None and roe >= 0.15,
-        "PB_ok": pb is not None and (pb <= 3.0 if is_fin else pb <= 5.0),
-        "DE<=50%": True if is_fin else (de is not None and de <= 50),
-        "PEG_0_1.5": (peg is None) or (0 < peg <= 1.5),
+        "ROE>=15%": (roe is not None) and (roe >= 0.15),
+        f"PB<={pb_limit}": (pb is not None) and (0 < pb <= pb_limit),
+        "DE<=50%": True if is_fin else ((de is not None) and (de <= 50)),
+        "PEG_0_1.5": (peg is not None) and (0 < peg <= 1.5),
     }
     passed = sum(checks.values())
-    failed = [k for k, v in checks.items() if not v]
+    failed = [k for k, ok in checks.items() if not ok]
     return passed, len(checks), ", ".join(failed) if failed else "None"
 
 
-def calculate_swing_score(m: dict) -> tuple[int, int, str]:
+def evaluate_swing(m: dict) -> tuple[int, int, str]:
     roe = m["roe"]
     de = m["de"]
     beta = m["beta"]
-    vol = m["avg_vol"]
+    vol = m["avg_vol"] or 0
     is_fin = m["is_financial"]
     tech = m.get("tech") or {}
 
@@ -202,14 +222,14 @@ def calculate_swing_score(m: dict) -> tuple[int, int, str]:
     checks = {
         "Vol>=500k": vol >= 500_000,
         "ROE>=12%": (roe is not None) and (roe >= 0.12),
-        "DE<=100%": True if is_fin else (de is not None and de <= 100),
+        "DE<=100%": True if is_fin else ((de is not None) and (de <= 100)),
         "Beta_0.8_1.8": (beta is not None) and (0.8 <= beta <= 1.8),
         "EMA50>200": (ema_50 is not None and ema_200 is not None) and (ema_50 > ema_200),
         "Price>EMA50": (ema_50 is not None) and (price > ema_50),
         "RSI_50_70": (rsi is not None) and (50 <= rsi <= 70),
     }
     passed = sum(checks.values())
-    failed = [k for k, v in checks.items() if not v]
+    failed = [k for k, ok in checks.items() if not ok]
     return passed, len(checks), ", ".join(failed) if failed else "None"
 
 
@@ -220,30 +240,20 @@ def format_row(m: dict, scan_date: str, score: int, total: int, failed: str) -> 
         m["name"],
         m["sector"],
         round(m["price"] or tech.get("last_close") or 0, 2),
-        round(m["avg_vol"]),
+        int(m["avg_vol"] or 0),
         round(tech["ema_50"], 2) if tech.get("ema_50") is not None else "",
         round(tech["ema_200"], 2) if tech.get("ema_200") is not None else "",
         round(tech["rsi_14"], 2) if tech.get("rsi_14") is not None else "",
+        round(m["pb"], 2) if m["pb"] is not None else "",
+        round(m["peg"], 2) if m["peg"] is not None else "",
+        round(m["div_yield"] * 100, 2) if m["div_yield"] is not None else "",
+        round(m["beta"], 2) if m["beta"] is not None else "",
+        round(m["roe"] * 100, 2) if m["roe"] is not None else "",
+        round(m["de"] / 100, 2) if m["de"] is not None else "",
+        f"{score}/{total}",
+        failed,
         scan_date,
-        "",  # Reserved J
-        "",  # Reserved K
-        round(m["pb"], 2) if m["pb"] is not None else "",                     # L: P/B
-        round(m["peg"], 2) if m["peg"] is not None else "",                   # M: PEG
-        round(m["div_yield"] * 100, 2) if m["div_yield"] is not None else "", # N: Dividend %
-        round(m["beta"], 2) if m["beta"] is not None else "",                 # O: Beta
-        round(m["roe"] * 100, 2) if m["roe"] is not None else "",             # P: ROE %
-        round(m["de"] / 100, 2) if m["de"] is not None else "",               # Q: Debt/Equity
-        f"{score}/{total}",                                                   # R: Score
-        failed,                                                               # S: Failed_Conditions
     ]
-
-
-HEADERS = [
-    "Symbol", "Name", "Sector", "Price", "Avg Volume",
-    "EMA 50", "EMA 200", "RSI (14)", "Updated On", "", "",
-    "P/B", "PEG", "Dividend %", "Beta", "ROE %", "Debt/Equity",
-    "Score", "Failed_Conditions",
-]
 
 
 def write_to_sheet(gc, tab_name: str, rows: list):
@@ -251,7 +261,7 @@ def write_to_sheet(gc, tab_name: str, rows: list):
     try:
         ws = sh.worksheet(tab_name)
     except gspread.WorksheetNotFound:
-        ws = sh.add_worksheet(title=tab_name, rows="550", cols="22")
+        ws = sh.add_worksheet(title=tab_name, rows="550", cols=str(len(HEADERS) + 2))
 
     ws.clear()
     ws.update("A1", [HEADERS] + rows)
@@ -272,28 +282,30 @@ def main():
     for i, sym in enumerate(symbols, start=1):
         m = fetch_stock_metrics(sym)
         if m:
-            # Technicals (EMA 50, EMA 200, RSI 14) ippo fetch aagum!
             m["tech"] = compute_technicals(sym)
 
-            lt_score, lt_total, lt_failed = calculate_lt_score(m)
+            lt_score, lt_total, lt_failed = evaluate_long_term(m)
             if lt_score >= LT_MIN_SCORE:
-                long_term_items.append((lt_score, format_row(m, scan_date, lt_score, lt_total, lt_failed)))
+                long_term_items.append((lt_score, m["avg_vol"], format_row(m, scan_date, lt_score, lt_total, lt_failed)))
 
-            sw_score, sw_total, sw_failed = calculate_swing_score(m)
+            sw_score, sw_total, sw_failed = evaluate_swing(m)
             if sw_score >= SWING_MIN_SCORE:
-                swing_items.append((sw_score, format_row(m, scan_date, sw_score, sw_total, sw_failed)))
+                swing_items.append((sw_score, m["avg_vol"], format_row(m, scan_date, sw_score, sw_total, sw_failed)))
 
         if i % 25 == 0:
             print(f"Progress: {i}/{len(symbols)} | LT: {len(long_term_items)} | Swing: {len(swing_items)}")
 
         time.sleep(0.25)
 
-    # High score stocks mela varra maari sort panrom
-    long_term_items.sort(key=lambda x: x[0], reverse=True)
-    swing_items.sort(key=lambda x: x[0], reverse=True)
+    long_term_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    swing_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
 
-    long_term_picks = [row for _, row in long_term_items]
-    swing_picks = [row for _, row in swing_items]
+    long_term_picks = [row for _, _, row in long_term_items]
+    swing_picks = [row for _, _, row in swing_items]
+
+    if MAX_PICKS_PER_TAB is not None:
+        long_term_picks = long_term_picks[:MAX_PICKS_PER_TAB]
+        swing_picks = swing_picks[:MAX_PICKS_PER_TAB]
 
     gc = get_gspread_client()
     write_to_sheet(gc, "LongTerm_Picks", long_term_picks)
