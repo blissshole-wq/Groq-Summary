@@ -524,7 +524,7 @@ def main():
         scan_date,
         skip_if_no_diff=True,
     )
-        lt_section = build_7ind_diff_section(
+    lt_section = build_7ind_diff_section(
         "LongTerm_Picks",
         prev_lt_rows,
         long_term_picks,
