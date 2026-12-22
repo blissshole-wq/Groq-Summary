@@ -268,6 +268,14 @@ def summarize_with_ai(news_text):
 
 16. Bullet format: ஒவ்வொரு செய்தியும் "* " என்று தொடங்க வேண்டும் (Markdown bold-க்கு).
 
+17. Trade Signals-ல் Source-ல் கொடுக்கப்பட்ட அனைத்து details-ஐயும் (Entry, SL, Target, Expiry, Source name) சேர்க்கவும். Source-ல் இல்லாததைச் சேர்க்க வேண்டாம், ஆனால் இருப்பதை விட்டுவிட வேண்டாம்.
+
+18. Record Date, Ex-date போன்ற தகவல்கள் எந்த நிறுவனத்துடன் தொடர்புடையதோ அதே bullet-ல் இணைக்கவும்.
+   ✅ சரி: "CanFinHomes: ₹8.5/பங்கு இடைக்கால Dividend; Record Date 29 Dec 2026."
+   ❌ தவறு: "CanFinHomes Dividend அறிவிப்பு." / "Record Date 29 Dec 2026."
+
+19. Source-ல் "breakdown", "free fall" இரண்டும் இருந்தால் இரண்டையும் சேர்க்கவும் — ஒன்றை மட்டும் விட்டுவிட வேண்டாம்.
+
 செய்திகள் பட்டியல்:
 {news_text}"""
     
