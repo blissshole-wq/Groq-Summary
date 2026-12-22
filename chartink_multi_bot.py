@@ -9,6 +9,7 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import requests
 from bs4 import BeautifulSoup
+from urllib.parse import unquote
 
 CHARTINK_URL = "https://chartink.com/screener/"
 PROCESS_URL = "https://chartink.com/screener/process"
@@ -66,9 +67,19 @@ def is_market_open_ist(now_ist: datetime) -> bool:
     return (9 * 60 + 15) <= current_mins <= (15 * 60 + 35)
 
 
-def fetch_chartink_results(scan_clause: str, retries: int = 2) -> pd.DataFrame:
-    clean_clause = unquote(scan_clause).strip()
+def fetch_chartink_results(scan_clause: str, retries: int = 2, debug: bool = True) -> pd.DataFrame:
+    clean_clause = unquote(scan_clause or "").strip()
+    if not clean_clause:
+        return pd.DataFrame()
+
     last_err = None
+    xhr_headers = {
+        "Accept": "application/json, text/javascript, */*; q=0.01",
+        "Origin": "https://chartink.com",
+        "Referer": CHARTINK_URL,
+        "X-Requested-With": "XMLHttpRequest",
+    }
+
     for attempt in range(retries + 1):
         try:
             with requests.Session() as session:
@@ -77,21 +88,20 @@ def fetch_chartink_results(scan_clause: str, retries: int = 2) -> pd.DataFrame:
                         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
                         "AppleWebKit/537.36 (KHTML, like Gecko) "
                         "Chrome/124.0.0.0 Safari/537.36"
-                    )
+                    ),
+                    "Accept-Language": "en-US,en;q=0.9",
                 })
+
                 page = session.get(CHARTINK_URL, timeout=15)
                 page.raise_for_status()
 
                 soup = BeautifulSoup(page.text, "html.parser")
                 csrf_meta = soup.find("meta", {"name": "csrf-token"})
-                if not csrf_meta or not csrf_meta.get("content"):
+                csrf_token = csrf_meta.get("content", "").strip() if csrf_meta else ""
+                if not csrf_token:
                     raise RuntimeError("CSRF token கிடைக்கவில்லை.")
 
-                headers = {
-                    "X-CSRF-TOKEN": csrf_meta["content"],
-                    "Referer": CHARTINK_URL,
-                    "X-Requested-With": "XMLHttpRequest",
-                }
+                headers = {**xhr_headers, "X-CSRF-TOKEN": csrf_token}
                 resp = session.post(
                     PROCESS_URL,
                     headers=headers,
@@ -100,10 +110,26 @@ def fetch_chartink_results(scan_clause: str, retries: int = 2) -> pd.DataFrame:
                 )
                 resp.raise_for_status()
 
-                data = resp.json().get("data", [])
+                content_type = resp.headers.get("Content-Type", "")
+                try:
+                    payload = resp.json()
+                except ValueError as json_err:
+                    snippet = resp.text[:250].replace("\n", " ")
+                    raise RuntimeError(f"JSON அல்ல ({content_type}): {snippet}") from json_err
+
+                data = payload.get("data") or []
+                if debug and not data:
+                    print(
+                        f"[Chartink Debug] status={resp.status_code} "
+                        f"keys={list(payload.keys())} sample={str(payload)[:200]}"
+                    )
+
                 return pd.DataFrame(data) if data else pd.DataFrame()
+
         except Exception as exc:
             last_err = exc
+            if debug:
+                print(f"[Chartink Retry {attempt + 1}/{retries + 1}] {exc}")
             if attempt < retries:
                 time.sleep(2 * (attempt + 1))
 
