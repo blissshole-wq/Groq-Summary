@@ -220,6 +220,22 @@ def send_telegram_message(bot_token: str, chat_id: str, text: str) -> None:
     if not resp.ok:
         raise RuntimeError(f"Telegram API Error {resp.status_code}: {resp.text}")
 
+def send_telegram_if_matches(strategy_name: str, df: pd.DataFrame, scan_error: str | None = None) -> None:
+    if scan_error:
+        print(f"[SKIP ALERT] {strategy_name} -> scan_error: {scan_error}")
+        return
+
+    if df is None or df.empty:
+        return  # 0 stocks: Telegram-க்கு எதுவும் அனுப்ப வேண்டாம்
+
+    lines = [f"📊 *{strategy_name}* ({len(df)} stocks)"]
+    for _, row in df.head(15).iterrows():
+        symbol = row.get("nsecode") or row.get("symbol") or "N/A"
+        price = row.get("close") or row.get("price") or ""
+        pct = row.get("per_chg") or row.get("pchange") or ""
+        lines.append(f"• `{symbol}` | {price} | {pct}%")
+
+    send_telegram("\n".join(lines))
 
 def run_single_strategy(
     strat_name: str,
