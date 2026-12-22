@@ -189,13 +189,14 @@ def get_recent_news():
 
 
 def clean_ai_output(text):
-    """AI output-இல் இருந்து தேவையற்ற prefix/meta வரிகளை நீக்குகிறது."""
     if not text:
         return ""
+    # Remove leading "Groq summary:" or similar
+    text = re.sub(r"^\s*Groq\s*summary\s*:?\s*", "", text, flags=re.IGNORECASE)
     lines = []
     for line in text.strip().splitlines():
-        low = line.strip().lower()
-        # "Groq summary:", "கொடுக்கப்பட்ட செய்தித் தலைப்புகளின் அடிப்படையில்..." போன்ற meta வரிகளை நீக்கு
+        stripped = line.strip()
+        low = stripped.lower()
         if low.startswith("groq summary"):
             continue
         if "கொடுக்கப்பட்ட செய்தித் தலைப்புகளின் அடிப்படையில்" in line:
@@ -204,7 +205,6 @@ def clean_ai_output(text):
             continue
         lines.append(line)
     return "\n".join(lines).strip()
-
 
 def summarize_with_ai(news_text):
     if not news_text or not news_text.strip():
@@ -245,6 +245,12 @@ def summarize_with_ai(news_text):
 7. **ஒரே செய்தி இரண்டு முறை வரக் கூடாது**. Duplicate நீக்கவும்.
 
 8. **கற்பனை செய்தி வேண்டாம்** — கொடுக்கப்பட்ட தலைப்புகளில் உள்ளதை மட்டும் சொல்லவும்.
+
+9. Trade Signals section-இல் ஒரு சிக்னலைப் பற்றிய அனைத்து details-ஐயும் (Symbol, Expiry, Stoploss, Entry, Target, Source) ஒரே bullet-ஆகக் கொடுக்கவும். தனித்தனி bullet-ஆகப் பிரிக்க வேண்டாம்.
+
+10. Stoploss trigger ஆனதும் Target என்று ஒரே சிக்னலில் contradiction இருந்தால், "SL hit ஆனது; Target 39/52 (reached ஆகல)" என்று தெளிவாக்கவும்.
+
+11. "Groq summary:" என்ற prefix எழுத வேண்டாம்.
 
 செய்திகள் பட்டியல்:
 {news_text}"""
