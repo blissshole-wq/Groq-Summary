@@ -90,7 +90,7 @@ def normalize_scan_clause(raw_clause: str) -> str:
 
 
 def fetch_chartink_results(scan_clause: str, retries: int = 2, debug: bool = True) -> pd.DataFrame:
-    clean_clause = unquote(scan_clause or "").strip()
+    clean_clause = normalize_scan_clause(scan_clause)
     if not clean_clause:
         return pd.DataFrame()
 
@@ -274,6 +274,7 @@ def run_single_strategy(
 
     seen_map[strat_name] = seen_set.union(set(new_rows["nsecode"].dropna()))
     print(f"[{strat_name}] {len(new_rows)} புதிய alerts அனுப்பப்பட்டன.")
+
 def format_direct_alert(strategy_name, stocks):
     lines = [f"🚨 *{strategy_name}* ({len(stocks)} stocks)\n"]
     for s in stocks[:20]:
