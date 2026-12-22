@@ -10,6 +10,8 @@ import pandas as pd
 import requests
 from bs4 import BeautifulSoup
 from urllib.parse import unquote
+import re
+
 
 CHARTINK_URL = "https://chartink.com/screener/"
 PROCESS_URL = "https://chartink.com/screener/process"
@@ -65,6 +67,26 @@ def is_market_open_ist(now_ist: datetime) -> bool:
         return False
     current_mins = now_ist.hour * 60 + now_ist.minute
     return (9 * 60 + 15) <= current_mins <= (15 * 60 + 35)
+
+
+def normalize_scan_clause(raw_clause: str) -> str:
+    text = (raw_clause or "").strip()
+
+    # {"( {cash} ... )","debug_clause":...,"column_clause":...} வடிவத்தை சரிசெய்தல்
+    if text.startswith("{") and '"debug_clause"' in text:
+        m = re.match(r'^\{\s*"(\(\s*\{cash\}.*?\))"\s*,\s*"debug_clause"', text, re.S)
+        if m:
+            text = m.group(1)
+
+    # கடைசியில் உள்ள அதிகப்படியான ) / JSON எச்சங்களை நீக்குதல்
+    text = re.sub(r'"\s*\}\s*\)?\s*$', "", text)
+    if text.startswith('"') and text.endswith('"'):
+        try:
+            text = json.loads(text)
+        except Exception:
+            text = text.strip('"')
+
+    return re.sub(r"\s+", " ", text).strip()
 
 
 def fetch_chartink_results(scan_clause: str, retries: int = 2, debug: bool = True) -> pd.DataFrame:
