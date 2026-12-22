@@ -244,5 +244,59 @@
     "impact": "Medium",
     "description": "Company: Bikaji Foods International Limited | Purpose: Financial Results/Other business matters",
     "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] RVNL - Dividend",
+    "impact": "Medium",
+    "description": "Company: Rail Vikas Nigam Limited | Purpose: Dividend",
+    "date": "2026-12-24"
+  },
+  {
+    "title": "[NSE] IRCTC - Dividend",
+    "impact": "Medium",
+    "description": "Company: Indian Railway Catering And Tourism Corporation Limited | Purpose: Dividend",
+    "date": "2026-12-28"
+  },
+  {
+    "title": "[NSE] VIVIMEDLAB - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Vivimed Labs Limited | Purpose: Financial Results",
+    "date": "2026-12-28"
+  },
+  {
+    "title": "[NSE] HCLTECH - Financial Results/Dividend",
+    "impact": "Medium",
+    "description": "Company: HCL Technologies Limited | Purpose: Financial Results/Dividend",
+    "date": "2027-01-12"
+  },
+  {
+    "title": "[NSE] TATATECH - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Tata Technologies Limited | Purpose: Financial Results",
+    "date": "2027-01-13"
+  },
+  {
+    "title": "[NSE] AXISBANK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Axis Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-16"
+  },
+  {
+    "title": "[NSE] HDFCBANK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: HDFC Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-16"
+  },
+  {
+    "title": "[NSE] CIPLA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Cipla Limited | Purpose: Financial Results",
+    "date": "2027-01-22"
+  },
+  {
+    "title": "[NSE] M&M - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Mahindra & Mahindra Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-02"
   }
 ]
