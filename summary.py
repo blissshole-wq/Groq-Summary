@@ -330,23 +330,23 @@ def summarize_with_ai(news_text):
 
 
 def run_summary():
-    summary = summarize_with_ai(news_text)
-    summary = clean_ai_output(summary)  # double safety
-    summary = re.sub(r"^\s*Groq\s*summary\s*:?\s*", "", summary, flags=re.IGNORECASE)
-    
     print("Fetching news from SOURCE_CHANNELS and NewsAPI...")
     collect_all_news(hours=12)
 
     print("Fetching news from Database...")
-    news_text = get_recent_news()
+    news_text = get_recent_news()   # ← முதலில் மதிப்பு வழங்க வேண்டும்
 
+    
+    
     if not news_text:
         print("No news to summarize.")
         return
 
-    print("AI is Summarizing...")
-    summary = summarize_with_ai(news_text)
+     
 
+    print("AI is Summarizing...")
+    summary = summarize_with_ai(news_text)  # ← பின்னர் அழைக்க வேண்டும்
+    
     if (
         summary
         and not summary.startswith("❌ AI Error")
