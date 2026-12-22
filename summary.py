@@ -191,7 +191,7 @@ def get_recent_news():
 def clean_ai_output(text):
     if not text:
         return ""
-    # Remove leading "Groq summary:" or similar
+    # Remove leading "Groq summary:" (with or without colon/newline)
     text = re.sub(r"^\s*Groq\s*summary\s*:?\s*", "", text, flags=re.IGNORECASE)
     lines = []
     for line in text.strip().splitlines():
@@ -203,6 +203,11 @@ def clean_ai_output(text):
             continue
         if low.startswith("here is") or low.startswith("இதோ"):
             continue
+        # Normalize bullet: ensure "* " prefix for markdown
+        if stripped and not stripped.startswith(("*", "🟢", "🟡", "🔴", "📌", "📰")):
+            # If line starts with spaces and content, add bullet
+            if line.startswith("   ") and stripped:
+                line = "* " + stripped
         lines.append(line)
     return "\n".join(lines).strip()
 
@@ -251,6 +256,17 @@ def summarize_with_ai(news_text):
 10. Stoploss trigger ஆனதும் Target என்று ஒரே சிக்னலில் contradiction இருந்தால், "SL hit ஆனது; Target 39/52 (reached ஆகல)" என்று தெளிவாக்கவும்.
 
 11. "Groq summary:" என்ற prefix எழுத வேண்டாம்.
+
+13. Category logic consistent ஆக இருக்க வேண்டும்:
+    - 🟢 GOOD: நிறுவனத்தின் நல்ல செய்தி (dividend, credit rating reaffirm, IPO allotment, business expansion, order win)
+    - 🟡 MODERATE: நடுநிலை/கவனம் (business sale, M&A, talks, market gap, neutral update)
+    - 🔴 DANGER: எச்சரிக்கை (market fall, breakdown, free fall, security warning, trap, regulatory action, insider selling)
+
+14. "expiry-ல enjoy பண்ணுங்க", "கவனமா இருங்க" போன்ற ஆலோசனை/உணர்ச்சி வார்த்தைகளைச் சேர்க்க வேண்டாம் — செய்தியை மட்டும் சொல்லவும்.
+
+15. Source headline-ல் இல்லாத எந்தத் தகவலையும் (எ.கா. "Gold buying-ல trap") சேர்க்க வேண்டாம். Source-ல் இருந்தால் மட்டுமே சேர்க்கவும்.
+
+16. Bullet format: ஒவ்வொரு செய்தியும் "* " என்று தொடங்க வேண்டும் (Markdown bold-க்கு).
 
 செய்திகள் பட்டியல்:
 {news_text}"""
@@ -314,6 +330,10 @@ def summarize_with_ai(news_text):
 
 
 def run_summary():
+    summary = summarize_with_ai(news_text)
+    summary = clean_ai_output(summary)  # double safety
+    summary = re.sub(r"^\s*Groq\s*summary\s*:?\s*", "", summary, flags=re.IGNORECASE)
+    
     print("Fetching news from SOURCE_CHANNELS and NewsAPI...")
     collect_all_news(hours=12)
 
