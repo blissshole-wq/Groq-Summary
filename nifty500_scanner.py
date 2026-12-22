@@ -355,4 +355,170 @@ def _seven_indicator_changes(prev_row: list, curr_row: list, indicator_keys: lis
 
         delta = _fmt_delta(p_val, c_val, suffix)
         if delta:
-            changes.append(f"{label} {p_val}→{c_val} ({delta
+            changes.append(f"{label} {p_val}→{c_val} ({delta})")
+        else:
+            changes.append(f"{label} {p_val}→{c_val}")
+
+    return changes
+
+
+def send_7ind_diff_alert(
+    tab_name: str,
+    prev_rows: list[list],
+    curr_rows: list[list],
+    indicator_keys: list,
+    current_failed_map: dict,
+    scan_date: str,
+    skip_if_no_diff: bool = False,
+) -> None:
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        print(f"⚠️ [{tab_name}] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID இல்லை — alert skipped.")
+        return
+
+    prev_map = {str(r[0]).strip(): r for r in prev_rows if r and str(r[0]).strip()}
+    curr_map = {str(r[0]).strip(): r for r in curr_rows if r and str(r[0]).strip()}
+
+    new_syms = [s for s in curr_map if s not in prev_map]
+    repeat_syms = [s for s in curr_map if s in prev_map]
+    dropped_syms = [s for s in prev_map if s not in curr_map]
+
+    repeat_with_changes = []
+    repeat_unchanged = []
+    for s in repeat_syms:
+        ch = _seven_indicator_changes(prev_map[s], curr_map[s], indicator_keys)
+        if ch:
+            repeat_with_changes.append((s, ch))
+        else:
+            repeat_unchanged.append(s)
+
+    if skip_if_no_diff and not new_syms and not dropped_syms and not repeat_with_changes:
+        print(f"ℹ️ [{tab_name}] 7 indicators-இல் எந்த மாற்றமும் இல்லை — skipped.")
+        return
+
+    if not curr_map and not dropped_syms:
+        print(f"ℹ️ [{tab_name}] பொருந்தும் stocks இல்லை — Telegram alert skipped.")
+        return
+
+    lines = [f"📊 *{tab_name}* (`{scan_date}`) | Active: {len(curr_map)} | 7-Ind Diff"]
+
+    if new_syms:
+        lines.append(f"🆕 *New ({len(new_syms)} — 7/7 pass):*")
+        for s in new_syms[:10]:
+            r = curr_map[s]
+            lines.append(
+                f"  • `{s}` ₹{r[3]} | EMA200 {r[6]} | RSI {r[7]} | PEG {r[9]} | Div {r[10]}% | ROE {r[12]}% | D/E {r[13]}"
+            )
+
+    if repeat_with_changes:
+        lines.append(f"🔁 *Repeat ({len(repeat_with_changes)}) — ஏன் மீண்டும் வந்தது (7-Ind மாற்றம்):*")
+        for s, ch in repeat_with_changes[:10]:
+            lines.append(f"  • `{s}` (still 7/7): " + ", ".join(ch[:6]))
+
+    if repeat_unchanged:
+        lines.append(
+            f"⏸ *Unchanged 7/7 ({len(repeat_unchanged)}):* "
+            + ", ".join(f"`{s}`" for s in repeat_unchanged[:10])
+        )
+
+    if dropped_syms:
+        lines.append(f"❌ *Dropped ({len(dropped_syms)}) — இன்று வராத காரணம்:*")
+        for s in dropped_syms[:10]:
+            p = prev_map[s]
+            reason = current_failed_map.get(s)
+            if reason:
+                lines.append(f"  • `{s}` (prev ₹{p[3]}, RSI {p[7]}) — *Fail:* {reason}")
+            else:
+                lines.append(
+                    f"  • `{s}` (prev ₹{p[3]}, RSI {p[7]}, EMA200 {p[6]}) — 7/7 miss / data fetch failed"
+                )
+
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+            json={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": "\n".join(lines),
+                "parse_mode": "Markdown",
+                "disable_web_page_preview": True,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        print(f"📨 7-Ind diff Telegram alert sent for '{tab_name}'")
+    except Exception as e:
+        print(f"⚠️ Telegram alert failed for '{tab_name}': {e}")
+
+
+def main():
+    if not SPREADSHEET_ID or not GCP_SA_KEY:
+        raise ValueError("Missing GSHEET_ID or GCP_SA_KEY environment variables.")
+
+    symbols = load_symbols(CSV_FILE)
+    print(f"Scanning {len(symbols)} symbols from {CSV_FILE}...")
+
+    long_term_items = []
+    swing_items = []
+    lt_failed_map = {}
+    sw_failed_map = {}
+    scan_date = datetime.now().strftime("%Y-%m-%d")
+
+    for i, sym in enumerate(symbols, start=1):
+        m = fetch_stock_metrics(sym)
+        if m:
+            m["tech"] = compute_technicals(sym)
+
+            lt_score, lt_total, lt_failed = evaluate_long_term(m)
+            lt_failed_map[sym] = f"{lt_score}/{lt_total} ({lt_failed})"
+            if lt_score >= LT_MIN_SCORE:
+                long_term_items.append((lt_score, m["avg_vol"], format_row(m, scan_date, lt_score, lt_total, lt_failed)))
+
+            sw_score, sw_total, sw_failed = evaluate_swing(m)
+            sw_failed_map[sym] = f"{sw_score}/{sw_total} ({sw_failed})"
+            if sw_score >= SWING_MIN_SCORE:
+                swing_items.append((sw_score, m["avg_vol"], format_row(m, scan_date, sw_score, sw_total, sw_failed)))
+
+        if i % 25 == 0:
+            print(f"Progress: {i}/{len(symbols)} | LT: {len(long_term_items)} | Swing: {len(swing_items)}")
+
+        time.sleep(0.25)
+
+    long_term_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
+    swing_items.sort(key=lambda x: (x[0], x[1]), reverse=True)
+
+    long_term_picks = [row for _, _, row in long_term_items]
+    swing_picks = [row for _, _, row in swing_items]
+
+    if MAX_PICKS_PER_TAB is not None:
+        long_term_picks = long_term_picks[:MAX_PICKS_PER_TAB]
+        swing_picks = swing_picks[:MAX_PICKS_PER_TAB]
+
+    gc = get_gspread_client()
+    prev_lt_rows = read_previous_rows(gc, "LongTerm_Picks")
+    prev_sw_rows = read_previous_rows(gc, "Swing_Picks")
+
+    write_to_sheet(gc, "LongTerm_Picks", long_term_picks)
+    write_to_sheet(gc, "Swing_Picks", swing_picks)
+
+    send_7ind_diff_alert(
+        "LongTerm_Picks",
+        prev_lt_rows,
+        long_term_picks,
+        LT_INDICATOR_KEYS,
+        lt_failed_map,
+        scan_date,
+        skip_if_no_diff=False,
+    )
+    send_7ind_diff_alert(
+        "Swing_Picks",
+        prev_sw_rows,
+        swing_picks,
+        SWING_INDICATOR_KEYS,
+        sw_failed_map,
+        scan_date,
+        skip_if_no_diff=True,
+    )
+    print("🎉 Done!")
+
+
+if __name__ == "__main__":
+    main()
