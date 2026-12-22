@@ -54,6 +54,26 @@ HEADERS = [
     "Updated On",    # Q (16)
 ]
 
+LT_INDICATOR_KEYS = [
+    ("ROE", 12, "%"),
+    ("P/B", 8, "x"),
+    ("D/E", 13, "x"),
+    ("PEG", 9, ""),
+    ("Div", 10, "%"),
+    ("EMA200", 6, ""),
+    ("RSI", 7, ""),
+]
+
+SWING_INDICATOR_KEYS = [
+    ("Vol", 4, ""),
+    ("ROE", 12, "%"),
+    ("D/E", 13, "x"),
+    ("Beta", 11, ""),
+    ("EMA50", 5, ""),
+    ("EMA200", 6, ""),
+    ("RSI", 7, ""),
+]
+
 
 def get_gspread_client():
     creds_dict = json.loads(GCP_SA_KEY)
@@ -210,7 +230,7 @@ def evaluate_long_term(m: dict) -> tuple[int, int, str]:
         "PEG_0_1.2": (peg is not None) and (0 < peg <= 1.2),
         "Div>=0.5%": (div_yield is not None) and (div_yield >= 0.005),
         "Price>EMA200": (ema_200 is not None) and (price > ema_200),
-        "RSI_40_65": (rsi is not None) and (40 <= rsi <= 65),  # Avoid overbought entries
+        "RSI_40_65": (rsi is not None) and (40 <= rsi <= 65),
     }
     passed = sum(checks.values())
     failed = [k for k, ok in checks.items() if not ok]
@@ -267,6 +287,17 @@ def format_row(m: dict, scan_date: str, score: int, total: int, failed: str) -> 
     ]
 
 
+def read_previous_rows(gc, tab_name: str) -> list[list]:
+    """Sheet-ஐ clear செய்வதற்கு முன் முந்தைய snapshot-ஐப் படிக்கும்."""
+    sh = gc.open_by_key(SPREADSHEET_ID)
+    try:
+        ws = sh.worksheet(tab_name)
+        vals = ws.get_all_values()
+        return vals[1:] if len(vals) > 1 else []
+    except gspread.WorksheetNotFound:
+        return []
+
+
 def write_to_sheet(gc, tab_name: str, rows: list):
     sh = gc.open_by_key(SPREADSHEET_ID)
     try:
@@ -279,27 +310,112 @@ def write_to_sheet(gc, tab_name: str, rows: list):
     print(f"✅ Wrote {len(rows)} rows to '{tab_name}'")
 
 
-def send_telegram_alert(tab_name: str, rows: list, scan_date: str) -> None:
-    """Zero-match என்றால் silent skip; matches இருந்தால் மட்டும் Telegram alert."""
-    if not rows:
-        print(f"ℹ️ [{tab_name}] பொருந்தும் stocks இல்லை — Telegram alert skipped.")
-        return
+def _fmt_delta(prev_s: str, curr_s: str, suffix: str = "") -> str:
+    try:
+        p = float(str(prev_s).replace("%", "").strip())
+        c = float(str(curr_s).replace("%", "").strip())
+        diff = c - p
+        if abs(diff) < 1e-6:
+            return ""
+        sign = "+" if diff > 0 else ""
+        return f"{sign}{diff:.2f}{suffix}"
+    except Exception:
+        return ""
 
+
+def _seven_indicator_changes(prev_row: list, curr_row: list, indicator_keys: list) -> list[str]:
+    changes = []
+    # Price (col 3)
+    d_price = _fmt_delta(
+        prev_row[3] if len(prev_row) > 3 else "",
+        curr_row[3] if len(curr_row) > 3 else "",
+        "",
+    )
+    if d_price:
+        changes.append(f"Price {d_price}")
+
+    for label, idx, suffix in indicator_keys:
+        p_val = prev_row[idx] if len(prev_row) > idx else ""
+        c_val = curr_row[idx] if len(curr_row) > idx else ""
+        if str(p_val).strip() == str(c_val).strip():
+            continue
+        delta = _fmt_delta(p_val, c_val, suffix)
+        if delta:
+            changes.append(f"{label} {p_val}→{c_val} ({delta})")
+        else:
+            changes.append(f"{label} {p_val}→{c_val}")
+    return changes
+
+
+def send_7ind_diff_alert(
+    tab_name: str,
+    prev_rows: list[list],
+    curr_rows: list[list],
+    indicator_keys: list,
+    current_failed_map: dict,
+    scan_date: str,
+    skip_if_no_diff: bool = False,
+) -> None:
     if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
         print(f"⚠️ [{tab_name}] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID இல்லை — alert skipped.")
         return
 
-    lines = [f"📊 *{tab_name}* ({len(rows)} picks) — `{scan_date}`"]
-    for row in rows[:20]:
-        sym = row[0]
-        price = row[3]
-        rsi = row[7]
-        roe = row[12]
-        score = row[14]
-        lines.append(f"• `{sym}` | ₹{price} | RSI: {rsi} | ROE: {roe}% | Score: {score}")
+    prev_map = {str(r[0]).strip(): r for r in prev_rows if r and str(r[0]).strip()}
+    curr_map = {str(r[0]).strip(): r for r in curr_rows if r and str(r[0]).strip()}
 
-    if len(rows) > 20:
-        lines.append(f"… மற்றும் {len(rows) - 20} stocks")
+    new_syms = [s for s in curr_map if s not in prev_map]
+    repeat_syms = [s for s in curr_map if s in prev_map]
+    dropped_syms = [s for s in prev_map if s not in curr_map]
+
+    repeat_with_changes = []
+    repeat_unchanged = []
+    for s in repeat_syms:
+        ch = _seven_indicator_changes(prev_map[s], curr_map[s], indicator_keys)
+        if ch:
+            repeat_with_changes.append((s, ch))
+        else:
+            repeat_unchanged.append(s)
+
+    if skip_if_no_diff and not new_syms and not dropped_syms and not repeat_with_changes:
+        print(f"ℹ️ [{tab_name}] 7 indicators-இல் எந்த மாற்றமும் இல்லை — skipped.")
+        return
+
+    if not curr_map and not dropped_syms:
+        print(f"ℹ️ [{tab_name}] பொருந்தும் stocks இல்லை — Telegram alert skipped.")
+        return
+
+    lines = [f"📊 *{tab_name}* (`{scan_date}`) | Active: {len(curr_map)} | 7-Ind Diff"]
+
+    if new_syms:
+        lines.append(f"🆕 *New ({len(new_syms)} — 7/7 pass):*")
+        for s in new_syms[:10]:
+            r = curr_map[s]
+            lines.append(
+                f"  • `{s}` ₹{r[3]} | EMA200 {r[6]} | RSI {r[7]} | PEG {r[9]} | Div {r[10]}% | ROE {r[12]}% | D/E {r[13]}"
+            )
+
+    if repeat_with_changes:
+        lines.append(f"🔁 *Repeat ({len(repeat_with_changes)}) — ஏன் மீண்டும் வந்தது (7-Ind மாற்றம்):*")
+        for s, ch in repeat_with_changes[:10]:
+            lines.append(f"  • `{s}` (still 7/7): " + ", ".join(ch[:6]))
+
+    if repeat_unchanged:
+        lines.append(
+            f"⏸ *Unchanged 7/7 ({len(repeat_unchanged)}):* "
+            + ", ".join(f"`{s}`" for s in repeat_unchanged[:10])
+        )
+
+    if dropped_syms:
+        lines.append(f"❌ *Dropped ({len(dropped_syms)}) — இன்று வராத காரணம்:*")
+        for s in dropped_syms[:10]:
+            p = prev_map[s]
+            reason = current_failed_map.get(s)
+            if reason:
+                lines.append(f"  • `{s}` (prev ₹{p[3]}, RSI {p[7]}) — *Fail:* {reason}")
+            else:
+                lines.append(
+                    f"  • `{s}` (prev ₹{p[3]}, RSI {p[7]}, EMA200 {p[6]}) — 7/7 miss / data fetch failed"
+                )
 
     try:
         resp = requests.post(
@@ -313,7 +429,7 @@ def send_telegram_alert(tab_name: str, rows: list, scan_date: str) -> None:
             timeout=15,
         )
         resp.raise_for_status()
-        print(f"📨 Telegram alert sent for '{tab_name}' ({len(rows)} picks)")
+        print(f"📨 7-Ind diff Telegram alert sent for '{tab_name}'")
     except Exception as e:
         print(f"⚠️ Telegram alert failed for '{tab_name}': {e}")
 
@@ -327,6 +443,8 @@ def main():
 
     long_term_items = []
     swing_items = []
+    lt_failed_map = {}
+    sw_failed_map = {}
     scan_date = datetime.now().strftime("%Y-%m-%d")
 
     for i, sym in enumerate(symbols, start=1):
@@ -335,10 +453,12 @@ def main():
             m["tech"] = compute_technicals(sym)
 
             lt_score, lt_total, lt_failed = evaluate_long_term(m)
+            lt_failed_map[sym] = f"{lt_score}/{lt_total} ({lt_failed})"
             if lt_score >= LT_MIN_SCORE:
                 long_term_items.append((lt_score, m["avg_vol"], format_row(m, scan_date, lt_score, lt_total, lt_failed)))
 
             sw_score, sw_total, sw_failed = evaluate_swing(m)
+            sw_failed_map[sym] = f"{sw_score}/{sw_total} ({sw_failed})"
             if sw_score >= SWING_MIN_SCORE:
                 swing_items.append((sw_score, m["avg_vol"], format_row(m, scan_date, sw_score, sw_total, sw_failed)))
 
@@ -358,11 +478,30 @@ def main():
         swing_picks = swing_picks[:MAX_PICKS_PER_TAB]
 
     gc = get_gspread_client()
+    prev_lt_rows = read_previous_rows(gc, "LongTerm_Picks")
+    prev_sw_rows = read_previous_rows(gc, "Swing_Picks")
+
     write_to_sheet(gc, "LongTerm_Picks", long_term_picks)
     write_to_sheet(gc, "Swing_Picks", swing_picks)
 
-    send_telegram_alert("LongTerm_Picks", long_term_picks, scan_date)
-    send_telegram_alert("Swing_Picks", swing_picks, scan_date)
+    send_7ind_diff_alert(
+        "LongTerm_Picks",
+        prev_lt_rows,
+        long_term_picks,
+        LT_INDICATOR_KEYS,
+        lt_failed_map,
+        scan_date,
+        skip_if_no_diff=False,
+    )
+    send_7ind_diff_alert(
+        "Swing_Picks",
+        prev_sw_rows,
+        swing_picks,
+        SWING_INDICATOR_KEYS,
+        sw_failed_map,
+        scan_date,
+        skip_if_no_diff=True,
+    )
     print("🎉 Done!")
 
 
