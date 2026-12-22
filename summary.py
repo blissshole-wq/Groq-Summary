@@ -1,6 +1,7 @@
 import asyncio
 import datetime
 import os
+import re
 import sqlite3
 import time
 from groq import APIError, Groq, RateLimitError
@@ -18,6 +19,8 @@ GROQ_MODELS = [
     "qwen/qwen3.8-27b",
     "openai/gpt-oss-20b",
 ]
+
+IST = pytz.timezone("Asia/Kolkata")
 
 
 def setup_db():
@@ -99,15 +102,14 @@ async def fetch_channel_items(hours=12):
         await client.disconnect()
         return []
 
-    ist = pytz.timezone("Asia/Kolkata")
-    time_limit_ist = datetime.datetime.now(ist) - datetime.timedelta(hours=hours)
+    time_limit_ist = datetime.datetime.now(IST) - datetime.timedelta(hours=hours)
 
     collected = []
     for channel in channels:
         try:
             messages = await client.get_messages(channel, limit=5)
             for msg in messages:
-                if msg.date and msg.date.astimezone(ist) >= time_limit_ist and msg.text:
+                if msg.date and msg.date.astimezone(IST) >= time_limit_ist and msg.text:
                     collected.append((msg.text, channel))
         except Exception as exc:
             print(f"❌ {channel} படிக்க முடியவில்லை: {exc}")
@@ -186,6 +188,24 @@ def get_recent_news():
     return "\n".join(lines)[:5000]
 
 
+def clean_ai_output(text):
+    """AI output-இல் இருந்து தேவையற்ற prefix/meta வரிகளை நீக்குகிறது."""
+    if not text:
+        return ""
+    lines = []
+    for line in text.strip().splitlines():
+        low = line.strip().lower()
+        # "Groq summary:", "கொடுக்கப்பட்ட செய்தித் தலைப்புகளின் அடிப்படையில்..." போன்ற meta வரிகளை நீக்கு
+        if low.startswith("groq summary"):
+            continue
+        if "கொடுக்கப்பட்ட செய்தித் தலைப்புகளின் அடிப்படையில்" in line:
+            continue
+        if low.startswith("here is") or low.startswith("இதோ"):
+            continue
+        lines.append(line)
+    return "\n".join(lines).strip()
+
+
 def summarize_with_ai(news_text):
     if not news_text or not news_text.strip():
         return "😴 கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
@@ -196,12 +216,18 @@ def summarize_with_ai(news_text):
 
     client = Groq(api_key=api_key)
     prompt = f"""நீ ஒரு எளிய நிதி செய்தி தொகுப்பாளர். கொடுக்கப்பட்ட செய்தித் தலைப்புகளை மட்டும் பயன்படுத்தி எளிய தமிழில் சுருக்கம் தாருங்கள்.
+
+கண்டிப்பாக பின்பற்ற வேண்டியவை:
 1. ஒரே மாதிரியான செய்திகளை (duplicate) நீக்கவும்.
-2. செய்திகளைக் கீழ்க்கண்ட மூன்று பிரிவுகளில் வகைப்படுத்தவும்:
+2. செய்திகளைக் கீழ்க்கண்ட பிரிவுகளில் வகைப்படுத்தவும்:
    - 🟢 நல்லது (GOOD)
    - 🟡 சாதாரணம் / கவனம் (MODERATE)
    - 🔴 எச்சரிக்கை (DANGER)
-3. ஒவ்வொரு பிரிவிலும் மிகச் சுருக்கமாக (1 அல்லது 2 புள்ளிகளில்) எளிய தமிழில் எழுதவும். புதிதாக எந்தத் தகவலையும் கற்பனையாகச் சேர்க்க வேண்டாம்.
+   - 📌 Trade Signals (பொது) — "Stoploss triggered", "Target hit", "CE/PE", "Entry/Exit" போன்ற வர்த்தக சிக்னல்கள். இவை பயனரின் சொந்த trade அல்ல; பொது சேனல் சிக்னல்கள்.
+3. ஒவ்வொரு பிரிவிலும் மிகச் சுருக்கமாக (1 அல்லது 2 புள்ளிகளில்) எளிய தமிழில் எழுதவும்.
+4. புதிதாக எந்தத் தகவலையும் கற்பனையாகச் சேர்க்க வேண்டாம்.
+5. "உங்கள் Trade" என்று எழுத வேண்டாம் — "Trade Signal (பொது)" என்று மட்டும் எழுதவும்.
+6. "Groq summary", "கொடுக்கப்பட்ட செய்திகளின் அடிப்படையில்" போன்ற meta விளக்கங்களை எழுத வேண்டாம். நேரடியாக செய்தியைத் தொடங்கவும்.
 
 செய்திகள் பட்டியல்:
 {news_text}"""
@@ -218,7 +244,7 @@ def summarize_with_ai(news_text):
             )
             content = result.choices[0].message.content
             if content and content.strip():
-                return content.strip()
+                return clean_ai_output(content)
         except RateLimitError:
             print(f"⚠️ 429 TPM Limit on {model_name}, switching to next model...")
             time.sleep(2)
@@ -240,7 +266,7 @@ def summarize_with_ai(news_text):
         )
         content = result.choices[0].message.content
         if content and content.strip():
-            return content.strip()
+            return clean_ai_output(content)
     except Exception as exc:
         return f"❌ AI Error: {exc}"
 
@@ -266,7 +292,10 @@ def run_summary():
         and not summary.startswith("❌ AI Error")
         and "புதிய செய்திகள் எதுவும் இல்லை" not in summary
     ):
-        send_telegram_alert(f"📰 *செய்தி சுருக்கம் (NEWS SUMMARY)*\n\n{summary}")
+        now_ist = datetime.datetime.now(IST).strftime("%d-%b-%Y %H:%M IST")
+        send_telegram_alert(
+            f"📰 *செய்தி சுருக்கம் ({now_ist})*\n\n{summary}"
+        )
         print("Summary Sent to Telegram!")
     else:
         print(f"Summary not sent: {summary}")
