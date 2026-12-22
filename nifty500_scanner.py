@@ -362,7 +362,7 @@ def _seven_indicator_changes(prev_row: list, curr_row: list, indicator_keys: lis
     return changes
 
 
-def send_7ind_diff_alert(
+def build_7ind_diff_section(
     tab_name: str,
     prev_rows: list[list],
     curr_rows: list[list],
@@ -370,11 +370,7 @@ def send_7ind_diff_alert(
     current_failed_map: dict,
     scan_date: str,
     skip_if_no_diff: bool = False,
-) -> None:
-    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
-        print(f"⚠️ [{tab_name}] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID இல்லை — alert skipped.")
-        return
-
+) -> str:
     prev_map = {str(r[0]).strip(): r for r in prev_rows if r and str(r[0]).strip()}
     curr_map = {str(r[0]).strip(): r for r in curr_rows if r and str(r[0]).strip()}
 
@@ -392,12 +388,10 @@ def send_7ind_diff_alert(
             repeat_unchanged.append(s)
 
     if skip_if_no_diff and not new_syms and not dropped_syms and not repeat_with_changes:
-        print(f"ℹ️ [{tab_name}] 7 indicators-இல் எந்த மாற்றமும் இல்லை — skipped.")
-        return
+        return f"📊 *{tab_name}* (`{scan_date}`) | Active: {len(curr_map)} — மாற்றம் இல்லை"
 
     if not curr_map and not dropped_syms:
-        print(f"ℹ️ [{tab_name}] பொருந்தும் stocks இல்லை — Telegram alert skipped.")
-        return
+        return f"📊 *{tab_name}* (`{scan_date}`) | Active: 0 — matches இல்லை"
 
     lines = [f"📊 *{tab_name}* (`{scan_date}`) | Active: {len(curr_map)} | 7-Ind Diff"]
 
@@ -432,21 +426,34 @@ def send_7ind_diff_alert(
                     f"  • `{s}` (prev ₹{p[3]}, RSI {p[7]}, EMA200 {p[6]}) — 7/7 miss / data fetch failed"
                 )
 
+    return "\n".join(lines)
+
+
+def send_combined_7ind_alert(sections: list[str]) -> None:
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        print("⚠️ TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID இல்லை — combined alert skipped.")
+        return
+
+    payload_text = "\n\n".join(s for s in sections if s).strip()
+    if not payload_text:
+        return
+
     try:
         resp = requests.post(
             f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
             json={
                 "chat_id": TELEGRAM_CHAT_ID,
-                "text": "\n".join(lines),
+                "text": payload_text[:4000],
                 "parse_mode": "Markdown",
                 "disable_web_page_preview": True,
             },
             timeout=15,
         )
         resp.raise_for_status()
-        print(f"📨 7-Ind diff Telegram alert sent for '{tab_name}'")
+        print("📨 Combined 7-Ind diff Telegram alert sent.")
     except Exception as e:
-        print(f"⚠️ Telegram alert failed for '{tab_name}': {e}")
+        print(f"⚠️ Combined Telegram alert failed: {e}")
+
 
 
 def main():
@@ -517,6 +524,26 @@ def main():
         scan_date,
         skip_if_no_diff=True,
     )
+        lt_section = build_7ind_diff_section(
+        "LongTerm_Picks",
+        prev_lt_rows,
+        long_term_picks,
+        LT_INDICATOR_KEYS,
+        lt_failed_map,
+        scan_date,
+        skip_if_no_diff=False,
+    )
+    sw_section = build_7ind_diff_section(
+        "Swing_Picks",
+        prev_sw_rows,
+        swing_picks,
+        SWING_INDICATOR_KEYS,
+        sw_failed_map,
+        scan_date,
+        skip_if_no_diff=False,  # Swing-இல் மாற்றம் இல்லாவிட்டாலும் ஒரே message-இல் காட்டும்
+    )
+    send_combined_7ind_alert([lt_section, sw_section])
+   
     print("🎉 Done!")
 
 
