@@ -107,10 +107,9 @@ def fetch_chartink_results(scan_clause: str, retries: int = 2, debug: bool = Tru
     for name, cfg in STRATEGIES.items():
         try:
             df = fetch_chartink_results(cfg["scan_clause"], retries=3, debug=True)
-            # matches இருந்தால் மட்டும் Telegram
             if df is not None and not df.empty:
-            send_telegram_alert(name, df)
-            except Exception as exc:
+                send_telegram_alert(name, df)
+        except Exception as exc:
             print(f"[{name}] error: {exc}")
 
     # Rate-limit (429) தவிர்க்க pacing
