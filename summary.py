@@ -203,14 +203,11 @@ def clean_ai_output(text):
             continue
         if low.startswith("here is") or low.startswith("இதோ"):
             continue
-        # Normalize bullet: ensure "* " prefix for markdown
-        if stripped and not stripped.startswith(("*", "🟢", "🟡", "🔴", "📌", "📰")):
-            # If line starts with spaces and content, add bullet
-            if line.startswith("   ") and stripped:
-                line = "* " + stripped
+        # Normalize bullet: if line is content (not header/emoji) and doesn't start with "*", add "* "
+        if stripped and not stripped.startswith(("*", "🟢", "🟡", "🔴", "📌", "📰", "#")):
+            line = "* " + stripped
         lines.append(line)
     return "\n".join(lines).strip()
-
 def summarize_with_ai(news_text):
     if not news_text or not news_text.strip():
         return "😴 கடந்த 12 மணி நேரத்தில் புதிய செய்திகள் எதுவும் இல்லை."
@@ -275,6 +272,14 @@ def summarize_with_ai(news_text):
    ❌ தவறு: "CanFinHomes Dividend அறிவிப்பு." / "Record Date 29 Dec 2026."
 
 19. Source-ல் "breakdown", "free fall" இரண்டும் இருந்தால் இரண்டையும் சேர்க்கவும் — ஒன்றை மட்டும் விட்டுவிட வேண்டாம்.
+
+20. Telegram Markdown-க்கு ஒவ்வொரு செய்தி bullet-ம் "* " என்று தொடங்க வேண்டும் (asterisk + space). Indent (spaces) மட்டும் போட்டால் bold ஆகாது.
+
+21. Trade Signal-ல் "@ 5" போன்ற குறிப்புகள் தெளிவில்லை என்றால், "SL @ 5" அல்லது "Stoploss @ 5" என்று விரிவாக எழுதவும். Source-ல் உள்ளதை மட்டும் வைத்து, தெளிவாக்கவும்.
+
+22. FII/DII data-வை MODERATE-ல் வைக்கவும் — FII sell + DII buy என்பது neutral/கவனம் தேவை, DANGER அல்ல.
+
+23. Stock market-க்கு தொடர்பில்லாத செய்திகள் (எ.கா. Apple security warning) NewsAPI-ல் வந்தால், "Tech/General" என்று தனி பிரிவில் வைக்கவும் அல்லது MODERATE-ல் வைக்கவும் — DANGER-ல் வேண்டாம்.
 
 செய்திகள் பட்டியல்:
 {news_text}"""
