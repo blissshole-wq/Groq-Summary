@@ -160,11 +160,11 @@ def fetch_stock_metrics(symbol: str):
             "sector": sector,
             "is_financial": is_financial,
             "price": float(price),
-            "roe": info.get("returnOnEquity"),       # Decimal: 0.15 = 15%
+            "roe": info.get("returnOnEquity"),
             "pb": info.get("priceToBook"),
             "peg": info.get("pegRatio"),
-            "de": info.get("debtToEquity"),          # Percentage: 50 = 0.5x
-            "div_yield": info.get("dividendYield"),  # Decimal: 0.01 = 1%
+            "de": info.get("debtToEquity"),
+            "div_yield": info.get("dividendYield"),
             "beta": info.get("beta"),
             "avg_vol": info.get("averageVolume") or 0,
             "tech": None,
@@ -288,7 +288,6 @@ def format_row(m: dict, scan_date: str, score: int, total: int, failed: str) -> 
 
 
 def read_previous_rows(gc, tab_name: str) -> list[list]:
-    """Sheet-ஐ clear செய்வதற்கு முன் முந்தைய snapshot-ஐப் படிக்கும்."""
     sh = gc.open_by_key(SPREADSHEET_ID)
     try:
         ws = sh.worksheet(tab_name)
@@ -335,7 +334,6 @@ def _fmt_delta(prev_s: str, curr_s: str, suffix: str = "") -> str:
 def _seven_indicator_changes(prev_row: list, curr_row: list, indicator_keys: list) -> list[str]:
     changes = []
 
-    # Price (col 3)
     p_price = prev_row[3] if len(prev_row) > 3 else ""
     c_price = curr_row[3] if len(curr_row) > 3 else ""
     d_price = _fmt_delta(p_price, c_price, "")
@@ -455,7 +453,6 @@ def send_combined_7ind_alert(sections: list[str]) -> None:
         print(f"⚠️ Combined Telegram alert failed: {e}")
 
 
-
 def main():
     if not SPREADSHEET_ID or not GCP_SA_KEY:
         raise ValueError("Missing GSHEET_ID or GCP_SA_KEY environment variables.")
@@ -506,24 +503,6 @@ def main():
     write_to_sheet(gc, "LongTerm_Picks", long_term_picks)
     write_to_sheet(gc, "Swing_Picks", swing_picks)
 
-    send_7ind_diff_alert(
-        "LongTerm_Picks",
-        prev_lt_rows,
-        long_term_picks,
-        LT_INDICATOR_KEYS,
-        lt_failed_map,
-        scan_date,
-        skip_if_no_diff=False,
-    )
-    send_7ind_diff_alert(
-        "Swing_Picks",
-        prev_sw_rows,
-        swing_picks,
-        SWING_INDICATOR_KEYS,
-        sw_failed_map,
-        scan_date,
-        skip_if_no_diff=True,
-    )
     lt_section = build_7ind_diff_section(
         "LongTerm_Picks",
         prev_lt_rows,
@@ -540,10 +519,9 @@ def main():
         SWING_INDICATOR_KEYS,
         sw_failed_map,
         scan_date,
-        skip_if_no_diff=False,  # Swing-இல் மாற்றம் இல்லாவிட்டாலும் ஒரே message-இல் காட்டும்
+        skip_if_no_diff=False,
     )
     send_combined_7ind_alert([lt_section, sw_section])
-   
     print("🎉 Done!")
 
 
