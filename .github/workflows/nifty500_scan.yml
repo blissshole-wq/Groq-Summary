@@ -21,8 +21,10 @@ jobs:
           pip install --upgrade pip
           pip install yfinance pandas gspread google-auth
 
-      - name: Run Nifty 500 Scanner
+      - name: Run NIFTY500 Scanner
         env:
           GSHEET_ID: ${{ secrets.GSHEET_ID }}
           GCP_SA_KEY: ${{ secrets.GCP_SA_KEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python nifty500_scanner.py
