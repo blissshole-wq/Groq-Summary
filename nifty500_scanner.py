@@ -14,11 +14,13 @@ from google.oauth2.service_account import Credentials
 CSV_FILE = "ind_nifty500list.csv"
 SPREADSHEET_ID = os.environ.get("GSHEET_ID", "").strip()
 GCP_SA_KEY = os.environ.get("GCP_SA_KEY", "").strip()
+TELEGRAM_BOT_TOKEN = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
+TELEGRAM_CHAT_ID = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
 
 # Strict precision mode: 0 rows vandhaalum noise varaadhu
-LT_MIN_SCORE = 7       # 4/4 mandatory
-SWING_MIN_SCORE = 7    # 7/7 mandatory
-MAX_PICKS_PER_TAB = 30 # None koduthaa all strict matches varum
+LT_MIN_SCORE = 7        # 7/7 mandatory
+SWING_MIN_SCORE = 7     # 7/7 mandatory
+MAX_PICKS_PER_TAB = 30  # None koduthaa all strict matches varum
 
 NSE_NIFTY500_URL = "https://www.niftyindices.com/IndexConstituent/ind_nifty500list.csv"
 
@@ -33,23 +35,23 @@ SCOPES = [
 ]
 
 HEADERS = [
-    "Symbol",        # A
-    "Name",          # B
-    "Sector",        # C
-    "Price",         # D
-    "Avg Volume",    # E
-    "EMA 50",        # F
-    "EMA 200",       # G
-    "RSI (14)",      # H
-    "P/B",           # I
-    "PEG",           # J
-    "Dividend %",    # K
-    "Beta",          # L
-    "ROE %",         # M
-    "Debt/Equity",   # N
-    "Score",         # O
-    "Failed_Checks", # P
-    "Updated On",    # Q
+    "Symbol",        # A (0)
+    "Name",          # B (1)
+    "Sector",        # C (2)
+    "Price",         # D (3)
+    "Avg Volume",    # E (4)
+    "EMA 50",        # F (5)
+    "EMA 200",       # G (6)
+    "RSI (14)",      # H (7)
+    "P/B",           # I (8)
+    "PEG",           # J (9)
+    "Dividend %",    # K (10)
+    "Beta",          # L (11)
+    "ROE %",         # M (12)
+    "Debt/Equity",   # N (13)
+    "Score",         # O (14)
+    "Failed_Checks", # P (15)
+    "Updated On",    # Q (16)
 ]
 
 
@@ -277,6 +279,45 @@ def write_to_sheet(gc, tab_name: str, rows: list):
     print(f"✅ Wrote {len(rows)} rows to '{tab_name}'")
 
 
+def send_telegram_alert(tab_name: str, rows: list, scan_date: str) -> None:
+    """Zero-match என்றால் silent skip; matches இருந்தால் மட்டும் Telegram alert."""
+    if not rows:
+        print(f"ℹ️ [{tab_name}] பொருந்தும் stocks இல்லை — Telegram alert skipped.")
+        return
+
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHAT_ID:
+        print(f"⚠️ [{tab_name}] TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID இல்லை — alert skipped.")
+        return
+
+    lines = [f"📊 *{tab_name}* ({len(rows)} picks) — `{scan_date}`"]
+    for row in rows[:20]:
+        sym = row[0]
+        price = row[3]
+        rsi = row[7]
+        roe = row[12]
+        score = row[14]
+        lines.append(f"• `{sym}` | ₹{price} | RSI: {rsi} | ROE: {roe}% | Score: {score}")
+
+    if len(rows) > 20:
+        lines.append(f"… மற்றும் {len(rows) - 20} stocks")
+
+    try:
+        resp = requests.post(
+            f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage",
+            json={
+                "chat_id": TELEGRAM_CHAT_ID,
+                "text": "\n".join(lines),
+                "parse_mode": "Markdown",
+                "disable_web_page_preview": True,
+            },
+            timeout=15,
+        )
+        resp.raise_for_status()
+        print(f"📨 Telegram alert sent for '{tab_name}' ({len(rows)} picks)")
+    except Exception as e:
+        print(f"⚠️ Telegram alert failed for '{tab_name}': {e}")
+
+
 def main():
     if not SPREADSHEET_ID or not GCP_SA_KEY:
         raise ValueError("Missing GSHEET_ID or GCP_SA_KEY environment variables.")
@@ -319,6 +360,9 @@ def main():
     gc = get_gspread_client()
     write_to_sheet(gc, "LongTerm_Picks", long_term_picks)
     write_to_sheet(gc, "Swing_Picks", swing_picks)
+
+    send_telegram_alert("LongTerm_Picks", long_term_picks, scan_date)
+    send_telegram_alert("Swing_Picks", swing_picks, scan_date)
     print("🎉 Done!")
 
 
