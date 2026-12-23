@@ -298,5 +298,89 @@
     "impact": "Medium",
     "description": "Company: Mahindra & Mahindra Limited | Purpose: Financial Results/Other business matters",
     "date": "2027-02-02"
+  },
+  {
+    "title": "[NSE] BFUTILITIE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: BF Utilities Limited | Purpose: Financial Results",
+    "date": "2026-12-25"
+  },
+  {
+    "title": "[NSE] MEHTAHITEC - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Mehta Hitech Industries Limited | Purpose: Financial Results/Other business matters",
+    "date": "2026-12-25"
+  },
+  {
+    "title": "[NSE] PRISMOYO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Oravel Stays Limited | Purpose: Financial Results",
+    "date": "2027-01-07"
+  },
+  {
+    "title": "[NSE] ICICIBANK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: ICICI Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-16"
+  },
+  {
+    "title": "[NSE] MANOMAY - Bonus/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Manomay Tex India Limited | Purpose: Bonus/Other business matters",
+    "date": "2027-01-18"
+  },
+  {
+    "title": "[NSE] LTTS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: L&T Technology Services Limited | Purpose: Financial Results",
+    "date": "2027-01-19"
+  },
+  {
+    "title": "[NSE] DRREDDY - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Dr. Reddy's Laboratories Limited | Purpose: Financial Results",
+    "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] INDUSINDBK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: IndusInd Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-23"
+  },
+  {
+    "title": "[NSE] CAMS - Financial Results/Dividend",
+    "impact": "Medium",
+    "description": "Company: Computer Age Management Services Limited | Purpose: Financial Results/Dividend",
+    "date": "2027-01-25"
+  },
+  {
+    "title": "[NSE] MAHLIFE - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Mahindra Lifespace Developers Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] BBL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Bharat Bijlee Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] DABUR - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Dabur India Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] MINDTECK - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Mindteck (India) Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-10"
+  },
+  {
+    "title": "[NSE] HINDALCO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Hindalco Industries Limited | Purpose: Financial Results",
+    "date": "2027-02-12"
   }
 ]
