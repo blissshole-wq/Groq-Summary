@@ -382,5 +382,77 @@
     "impact": "Medium",
     "description": "Company: Hindalco Industries Limited | Purpose: Financial Results",
     "date": "2027-02-12"
+  },
+  {
+    "title": "MNI Chicago Business Barometer",
+    "date": "2026-12-30",
+    "impact": "High",
+    "description": "Country: US | Forecast: 59.4 | Previous: 57.4"
+  },
+  {
+    "title": "EIA Crude Oil Stocks Change",
+    "date": "2026-12-30",
+    "impact": "High",
+    "description": "Country: US | Forecast: 2.482 | Previous: 0.827"
+  },
+  {
+    "title": "[NSE] GMBREW - Financial Results",
+    "impact": "Medium",
+    "description": "Company: GM Breweries Limited | Purpose: Financial Results",
+    "date": "2027-01-12"
+  },
+  {
+    "title": "[NSE] TCS - Financial Results/Dividend",
+    "impact": "Medium",
+    "description": "Company: Tata Consultancy Services Limited | Purpose: Financial Results/Dividend",
+    "date": "2027-01-12"
+  },
+  {
+    "title": "[NSE] ICICIGI - Financial Results",
+    "impact": "Medium",
+    "description": "Company: ICICI Lombard General Insurance Company Limited | Purpose: Financial Results",
+    "date": "2027-01-13"
+  },
+  {
+    "title": "[NSE] ICICILIFE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: ICICI Life Insurance Limited | Purpose: Financial Results",
+    "date": "2027-01-13"
+  },
+  {
+    "title": "[NSE] MANKIND - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Mankind Pharma Limited | Purpose: Financial Results",
+    "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] NAVINFLUOR - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Navin Fluorine International Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] TTKPRESTIG - Financial Results",
+    "impact": "Medium",
+    "description": "Company: TTK Prestige Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] NESTLEIND - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Nestle India Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] FRACTAL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Fractal Analytics Limited | Purpose: Financial Results",
+    "date": "2027-02-03"
+  },
+  {
+    "title": "[NSE] TVTODAY - Financial Results",
+    "impact": "Medium",
+    "description": "Company: TV Today Network Limited | Purpose: Financial Results",
+    "date": "2027-02-05"
   }
 ]
