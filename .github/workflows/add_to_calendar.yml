@@ -1,11 +1,15 @@
 name: Add Events to Google Calendar
 
 on:
-  workflow_dispatch:       # 👈 இந்த ஒரு வரியைச் சேர்க்கவும்
+  workflow_dispatch:
   schedule:
     - cron: "0 3 * * *"    # 03:00 UTC = 08:30 AM IST daily
   repository_dispatch:
     types: [add-to-calendar]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
 
 permissions:
   contents: write
@@ -16,6 +20,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Set up Python
         uses: actions/setup-python@v5
@@ -32,12 +38,19 @@ jobs:
         env:
           GCAL_TOKEN: ${{ secrets.GCAL_TOKEN }}
           GCAL_CREDENTIALS: ${{ secrets.GCAL_CREDENTIALS }}
-        run: python add_to_calendar.py
+        run: |
+          if [ -n "$GCAL_CREDENTIALS" ]; then
+            echo "$GCAL_CREDENTIALS" | tr -d '[:space:]' | base64 -d > client_secret.json
+          fi
+          python add_to_calendar.py
 
       - name: Commit updated events_list.json
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
           git add events_list.json
-          git diff --staged --quiet || git commit -m "Update events_list.json"
-          git push
+          if ! git diff --staged --quiet; then
+            git commit -m "Update events_list.json"
+            git pull --rebase origin "${GITHUB_REF#refs/heads/}"
+            git push
+          fi
