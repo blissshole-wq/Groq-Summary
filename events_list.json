@@ -460,5 +460,305 @@
     "impact": "Medium",
     "description": "Company: HDFC Asset Management Company Limited | Purpose: Financial Results",
     "date": "2027-01-14"
+  },
+  {
+    "title": "Initial Jobless Claims",
+    "date": "2026-12-31",
+    "impact": "High",
+    "description": "Country: US | Forecast: None | Previous: None"
+  },
+  {
+    "title": "S&P Global Manufacturing PMI",
+    "date": "2027-01-04",
+    "impact": "High",
+    "description": "Country: US | Forecast: 55.6 | Previous: 53.8"
+  },
+  {
+    "title": "JOLTS Job Openings",
+    "date": "2027-01-05",
+    "impact": "High",
+    "description": "Country: US | Forecast: 7.796 | Previous: 7.739"
+  },
+  {
+    "title": "[NSE] MONOMARK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Monomark Engineering (India) Limited | Purpose: Financial Results",
+    "date": "2026-12-30"
+  },
+  {
+    "title": "[NSE] UJINPHARMA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Ujin Pharma Limited | Purpose: Financial Results",
+    "date": "2026-12-30"
+  },
+  {
+    "title": "[NSE] SRGHFL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: SRG Housing Finance Limited | Purpose: Financial Results",
+    "date": "2026-12-31"
+  },
+  {
+    "title": "[NSE] TMCINDIA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: TMC Transformers (India) Limited | Purpose: Financial Results",
+    "date": "2026-12-31"
+  },
+  {
+    "title": "[NSE] HEGAM - Financial Results",
+    "impact": "Medium",
+    "description": "Company: HEG Advanced Materials Limited | Purpose: Financial Results",
+    "date": "2027-01-01"
+  },
+  {
+    "title": "[NSE] STYLEBAAZA - Stock Split/Fund Raising",
+    "impact": "Medium",
+    "description": "Company: Baazar Style Retail Limited | Purpose: Stock Split/Fund Raising",
+    "date": "2027-01-01"
+  },
+  {
+    "title": "[NSE] GUJVICTORY - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Gujarat Victory Forgings Limited | Purpose: Financial Results",
+    "date": "2027-01-02"
+  },
+  {
+    "title": "[NSE] ANANDRATHI - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Anand Rathi Wealth Limited | Purpose: Financial Results",
+    "date": "2027-01-07"
+  },
+  {
+    "title": "[NSE] PLASTIBLEN - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Plastiblends India Limited | Purpose: Financial Results",
+    "date": "2027-01-08"
+  },
+  {
+    "title": "[NSE] CRAMC - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Canara Robeco Asset Management Company Limited | Purpose: Financial Results",
+    "date": "2027-01-11"
+  },
+  {
+    "title": "[NSE] ICICIAMC - Financial Results",
+    "impact": "Medium",
+    "description": "Company: ICICI Prudential Asset Management Company Limited | Purpose: Financial Results",
+    "date": "2027-01-11"
+  },
+  {
+    "title": "[NSE] POONAWALLA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Poonawalla Fincorp Limited | Purpose: Financial Results",
+    "date": "2027-01-11"
+  },
+  {
+    "title": "[NSE] ANGELONE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Angel One Limited | Purpose: Financial Results",
+    "date": "2027-01-14"
+  },
+  {
+    "title": "[NSE] CEATLTD - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: CEAT Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-14"
+  },
+  {
+    "title": "[NSE] HDBFS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: HDB Financial Services Limited | Purpose: Financial Results",
+    "date": "2027-01-14"
+  },
+  {
+    "title": "[NSE] JKCEMENT - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: JK Cement Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-16"
+  },
+  {
+    "title": "[NSE] ADANIENSOL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Adani Energy Solutions Limited | Purpose: Financial Results",
+    "date": "2027-01-19"
+  },
+  {
+    "title": "[NSE] NAM-INDIA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Nippon Life India Asset Management Limited | Purpose: Financial Results",
+    "date": "2027-01-19"
+  },
+  {
+    "title": "[NSE] ADANIPOWER - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Adani Power Limited | Purpose: Financial Results",
+    "date": "2027-01-20"
+  },
+  {
+    "title": "[NSE] IDFCFIRSTB - Financial Results",
+    "impact": "Medium",
+    "description": "Company: IDFC First Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-20"
+  },
+  {
+    "title": "[NSE] GLOBUSSPR - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Globus Spirits Limited | Purpose: Financial Results",
+    "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] MPHASIS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: MphasiS Limited | Purpose: Financial Results",
+    "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] ATUL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Atul Limited | Purpose: Financial Results",
+    "date": "2027-01-22"
+  },
+  {
+    "title": "[NSE] KOTAKBANK - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Kotak Mahindra Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-23"
+  },
+  {
+    "title": "[NSE] SBFC - Financial Results",
+    "impact": "Medium",
+    "description": "Company: SBFC Finance Limited | Purpose: Financial Results",
+    "date": "2027-01-23"
+  },
+  {
+    "title": "[NSE] MAHLOG - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Mahindra Logistics Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-25"
+  },
+  {
+    "title": "[NSE] M&MFIN - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Mahindra & Mahindra Financial Services Limited | Purpose: Financial Results",
+    "date": "2027-01-27"
+  },
+  {
+    "title": "[NSE] SHREDIGCEM - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Shree Digvijay Cement Co.Ltd | Purpose: Financial Results",
+    "date": "2027-01-27"
+  },
+  {
+    "title": "[NSE] BLUESTARCO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Blue Star Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] KFINTECH - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Kfin Technologies Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] MEDPLUS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Medplus Health Services Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] MHRIL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Mahindra Holidays & Resorts India Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] PGHH - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Procter & Gamble Hygiene and Health Care Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] EXIDEIND - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Exide Industries Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] GILLETTE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Gillette India Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] JSWSTEEL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: JSW Steel Limited | Purpose: Financial Results",
+    "date": "2027-01-29"
+  },
+  {
+    "title": "[NSE] PAKKA - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: PAKKA LIMITED | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-30"
+  },
+  {
+    "title": "[NSE] INSECTICID - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Insecticides (India) Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-01"
+  },
+  {
+    "title": "[NSE] LALPATHLAB - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Dr. Lal Path Labs Ltd. | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-02"
+  },
+  {
+    "title": "[NSE] KANSAINER - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Kansai Nerolac Paints Limited | Purpose: Financial Results",
+    "date": "2027-02-03"
+  },
+  {
+    "title": "[NSE] STARHEALTH - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Star Health and Allied Insurance Company Limited | Purpose: Financial Results",
+    "date": "2027-02-04"
+  },
+  {
+    "title": "[NSE] ARE&M - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Amara Raja Energy & Mobility Limited | Purpose: Financial Results",
+    "date": "2027-02-05"
+  },
+  {
+    "title": "[NSE] CENTRUM - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Centrum Capital Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-02-05"
+  },
+  {
+    "title": "[NSE] BASF - Financial Results",
+    "impact": "Medium",
+    "description": "Company: BASF India Limited | Purpose: Financial Results",
+    "date": "2027-02-10"
+  },
+  {
+    "title": "[NSE] ENDURANCE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Endurance Technologies Limited | Purpose: Financial Results",
+    "date": "2027-02-10"
+  },
+  {
+    "title": "[NSE] MFSL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Max Financial Services Limited | Purpose: Financial Results",
+    "date": "2027-02-10"
+  },
+  {
+    "title": "[NSE] PGHL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Procter & Gamble Health Limited | Purpose: Financial Results",
+    "date": "2027-02-10"
   }
 ]
