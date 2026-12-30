@@ -1,7 +1,7 @@
 name: Strict Confluence Scan (Nifty 500)
 
 on:
-  workflow_dispatch
+  workflow_dispatch:
 
 jobs:
   scan:
