@@ -364,11 +364,21 @@ def write_sheet(gc, tab_name, rows):
     try:
         ws = sh.worksheet(tab_name)
     except gspread.WorksheetNotFound:
-        ws = sh.add_worksheet(title=tab_name, rows="600", cols=str(len(HEADERS) + 2))
+        ws = sh.add_worksheet(title=tab_name, rows="600", cols=str(len(HEADERS) + 3))
     ws.clear()
+    
+    # தரவை எழுதுதல்
     ws.update("A1", [HEADERS] + rows)
-    print(f"✅ Wrote {len(rows)} rows to '{tab_name}'")
-
+    
+    # Passed Count column (AE) header + ARRAYFORMULA
+    if tab_name == SHEET_ALL_SCAN:
+        ws.update("AE1", [["Passed Count"]])
+        ws.update(
+            "AE2",
+            [["=ARRAYFORMULA(IF(Z2:Z=\"\", \"\", VALUE(LEFT(Z2:Z, FIND(\"/\", Z2:Z)-1))))"]],
+            value_input_option="USER_ENTERED",
+        )
+    print(f"✅ Wrote {len(rows)} rows to '{tab_name}' with Passed Count formula")
 
 # ============================================================
 # MAIN
