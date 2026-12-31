@@ -784,5 +784,23 @@
     "impact": "Medium",
     "description": "Company: Rain Industries Limited | Purpose: Financial Results",
     "date": "2027-02-26"
+  },
+  {
+    "title": "S&P Global Services PMI",
+    "date": "2027-01-06",
+    "impact": "High",
+    "description": "Country: US | Forecast: 51.1 | Previous: 53.8"
+  },
+  {
+    "title": "EIA Crude Oil Stocks Change",
+    "date": "2027-01-06",
+    "impact": "High",
+    "description": "Country: US | Forecast: 4.044999 | Previous: 4.961"
+  },
+  {
+    "title": "Consumer Price Expectations",
+    "date": "2027-01-07",
+    "impact": "High",
+    "description": "Country: EU | Forecast: 23.3 | Previous: 30"
   }
 ]
