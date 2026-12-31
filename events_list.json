@@ -802,5 +802,53 @@
     "date": "2027-01-07",
     "impact": "High",
     "description": "Country: EU | Forecast: 23.3 | Previous: 30"
+  },
+  {
+    "title": "[NSE] TIPSFILMS - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Tips Films Limited | Purpose: Financial Results",
+    "date": "2027-01-06"
+  },
+  {
+    "title": "[NSE] EIMCOELECO - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Eimco Elecon (India) Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-12"
+  },
+  {
+    "title": "[NSE] TECHM - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Tech Mahindra Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-14"
+  },
+  {
+    "title": "[NSE] ATGL - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Adani Total Gas Limited | Purpose: Financial Results",
+    "date": "2027-01-19"
+  },
+  {
+    "title": "[NSE] NUVOCO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Nuvoco Vistas Corporation Limited | Purpose: Financial Results",
+    "date": "2027-01-20"
+  },
+  {
+    "title": "[NSE] RML - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Rane (Madras) Limited | Purpose: Financial Results",
+    "date": "2027-01-25"
+  },
+  {
+    "title": "[NSE] ANANTRAJ - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Anant Raj Limited | Purpose: Financial Results",
+    "date": "2027-01-28"
+  },
+  {
+    "title": "[NSE] RANEHOLDIN - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Rane Holdings Limited | Purpose: Financial Results",
+    "date": "2027-02-12"
   }
 ]
