@@ -856,5 +856,41 @@
     "date": "2027-01-07",
     "impact": "High",
     "description": "Country: US | Forecast: 195 | Previous: 188"
+  },
+  {
+    "title": "[NSE] SWARAJENG - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Swaraj Engines Limited | Purpose: Financial Results",
+    "date": "2027-01-12"
+  },
+  {
+    "title": "[NSE] ELECON - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Elecon Engineering Company Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-13"
+  },
+  {
+    "title": "[NSE] HDFCLIFE - Financial Results",
+    "impact": "Medium",
+    "description": "Company: HDFC Life Insurance Company Limited | Purpose: Financial Results",
+    "date": "2027-01-15"
+  },
+  {
+    "title": "[NSE] AETHER - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Aether Industries Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-18"
+  },
+  {
+    "title": "[NSE] JPPOWER - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Jaiprakash Power Ventures Limited | Purpose: Financial Results",
+    "date": "2027-01-18"
+  },
+  {
+    "title": "[NSE] ASIANPAINT - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Asian Paints Limited | Purpose: Financial Results",
+    "date": "2027-01-19"
   }
 ]
