@@ -850,5 +850,11 @@
     "impact": "Medium",
     "description": "Company: Rane Holdings Limited | Purpose: Financial Results",
     "date": "2027-02-12"
+  },
+  {
+    "title": "Initial Jobless Claims",
+    "date": "2027-01-07",
+    "impact": "High",
+    "description": "Country: US | Forecast: 195 | Previous: 188"
   }
 ]
