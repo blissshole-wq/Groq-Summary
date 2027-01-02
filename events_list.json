@@ -892,5 +892,65 @@
     "impact": "Medium",
     "description": "Company: Asian Paints Limited | Purpose: Financial Results",
     "date": "2027-01-19"
+  },
+  {
+    "title": "Unemployment Rate",
+    "date": "2027-01-08",
+    "impact": "High",
+    "description": "Country: US | Forecast: 4 | Previous: 4"
+  },
+  {
+    "title": "Nonfarm Payrolls",
+    "date": "2027-01-08",
+    "impact": "High",
+    "description": "Country: US | Forecast: 44 | Previous: -6"
+  },
+  {
+    "title": "Average Hourly Earnings m/m",
+    "date": "2027-01-08",
+    "impact": "High",
+    "description": "Country: US | Forecast: 0.2 | Previous: 0.2"
+  },
+  {
+    "title": "[NSE] LALBABA - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Lalbaba Engineering Limited | Purpose: Financial Results",
+    "date": "2027-01-06"
+  },
+  {
+    "title": "[NSE] DIGJAMLMTD - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Digjam Limited | Purpose: Financial Results",
+    "date": "2027-01-08"
+  },
+  {
+    "title": "[NSE] DMART - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Avenue Supermarts Limited | Purpose: Financial Results",
+    "date": "2027-01-09"
+  },
+  {
+    "title": "[NSE] KABRAEXTRU - Financial Results/Other business matters",
+    "impact": "Medium",
+    "description": "Company: Kabra Extrusion Technik Limited | Purpose: Financial Results/Other business matters",
+    "date": "2027-01-15"
+  },
+  {
+    "title": "[NSE] SURYODAY - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Suryoday Small Finance Bank Limited | Purpose: Financial Results",
+    "date": "2027-01-21"
+  },
+  {
+    "title": "[NSE] MUTHOOTCAP - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Muthoot Capital Services Limited | Purpose: Financial Results",
+    "date": "2027-01-25"
+  },
+  {
+    "title": "[NSE] AURIONPRO - Financial Results",
+    "impact": "Medium",
+    "description": "Company: Aurionpro Solutions Limited | Purpose: Financial Results",
+    "date": "2027-01-27"
   }
 ]
